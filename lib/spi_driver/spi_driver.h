@@ -48,7 +48,7 @@ typedef enum spi_mode_t : uint8_t{
 */
 int init_spi(SPI_TypeDef *spiX, const SPI_Config spi_timing, const SPI_BR br, const bool lsb, const SPI_Mode mode);
 
-int disable_spi(SPI_TypeDef *spiX);
+int disable_spi(SPI_TypeDef *spiX); //following the disable procedure per the rm
 
 static inline void enable_spi(SPI_TypeDef *spiX){
     spiX->CR1 |= SPI_CR1_SPE;
@@ -63,13 +63,17 @@ void set_spi_dataSize(SPI_TypeDef *spiX, const bool use16Bits);
 */
 int spi_mosi_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen);
 int spi_mosi_16bit(SPI_TypeDef *spiX, const uint16_t* data, const uint32_t dataLen);
-int spi_miso_8bit(SPI_TypeDef *spiX, const uint8_t* buffer, const uint32_t bufLen);
-int spi_miso_16bit(SPI_TypeDef *spiX, const uint16_t* buffer, const uint32_t bufLen);
+int spi_miso_8bit(SPI_TypeDef *spiX, uint8_t* buffer, const uint32_t bufLen);
+int spi_miso_16bit(SPI_TypeDef *spiX, uint16_t* buffer, const uint32_t bufLen);
 
 int spi_dma_mosi_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen);
 int spi_dma_mosi_16bit(SPI_TypeDef *spiX, const uint16_t* data, const uint32_t dataLen);
-int spi_dma_miso_8bit(SPI_TypeDef *spiX, const uint8_t* buffer, const uint32_t bufLen);
-int spi_dma_miso_16bit(SPI_TypeDef *spiX, const uint16_t* buffer, const uint32_t bufLen);
+int spi_dma_miso_8bit(SPI_TypeDef *spiX, uint8_t* buffer, const uint32_t bufLen);
+int spi_dma_miso_16bit(SPI_TypeDef *spiX, uint16_t* buffer, const uint32_t bufLen);
 
+int spi_transfer_8bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, const uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
+int spi_transfer_16bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, const uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
+int spi_dma_transfer_8bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
+int spi_dma_transfer_16bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
 
 #endif

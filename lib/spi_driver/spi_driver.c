@@ -103,16 +103,64 @@ void set_spi_dataSize(SPI_TypeDef *spiX, const bool use16Bits){
     }
 
     //clear the ds already present for the spi
-    spiX->CR2 &= ~SPI_CR2_DS;
+    spiX->CR2 &= ~(SPI_CR2_DS | SPI_CR2_FRXTH);
 
     //8-bit will be the default
     if(use16Bits){
         spiX->CR2 |= SPI_CR2_DS;
     }else{
-        spiX->CR2 |= SET_PIN(7u, SPI_CR2_DS_Pos);
+        spiX->CR2 |= (SET_PIN(7u, SPI_CR2_DS_Pos) | SPI_CR2_FRXTH);
     }
 }
 
+int disable_spi(SPI_TypeDef *spiX){
+    //following the disable procedure per the rm
+    volatile uint16_t MAX_TIMEOUT = 0xFFFF;
+
+    //in receive only
+    if(spiX->CR1 & SPI_CR1_RXONLY){
+        //disable the spi
+        spiX->CR1 &= ~SPI_CR1_SPE;
+        
+        //wait until bsy = 0
+        while(spiX->SR & SPI_SR_BSY){
+            if((--MAX_TIMEOUT) == 0){
+                return 1;
+            }
+        }
+    }else{ //not in receive only
+        //wait until ftlvl == 00
+        MAX_TIMEOUT = 0xFFFF; //reset the timeout
+        while(spiX->SR & SPI_SR_FTLVL){
+            if((--MAX_TIMEOUT) == 0){
+                return 1;
+            }
+        }
+
+        //wait until bsy = 0
+        MAX_TIMEOUT = 0xFFFF; //reset the timeout
+        while(spiX->SR & SPI_SR_BSY){
+            if((--MAX_TIMEOUT) == 0){
+                return 1;
+            }
+        }
+
+        //disable the spi
+        spiX->CR1 &= ~SPI_CR1_SPE;
+
+    }
+    
+    //read data until frlvl == 00
+    while(spiX->SR & SPI_SR_FRLVL){
+        if((spiX->CR2 & SPI_CR2_DS) == SPI_CR2_DS){ //check if the ds is set for 16 bit
+            (void)*(volatile uint16_t *) &spiX->DR; //read the whole register
+        }else{ //only other ds is 8 in my implementation
+            (void)*(volatile uint8_t *) &spiX->DR;
+        }
+    }
+    
+    return 0;
+}
 
 int spi_mosi_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen){
     //following the procedure for transmission laid out in page 1839 of the RM
