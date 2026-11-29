@@ -78,7 +78,7 @@ int spi_dma_close_receive(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX);
 */
 int spi_transfer_8bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, const uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
 int spi_transfer_16bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, const uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
-int spi_dma_transfer_8bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
-int spi_dma_transfer_16bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
+int spi_dma_start_transfer(SPI_TypeDef *spiX, DMA_Channel_TypeDef *rx_dmaX, DMA_Channel_TypeDef *tx_dmaX);
+int spi_dma_close_transfer(SPI_TypeDef *spiX, DMA_Channel_TypeDef *rx_dmaX, DMA_Channel_TypeDef *tx_dmaX);
 
 #endif
