@@ -5,7 +5,6 @@
             peripheral to memory: dir = 0
             memory to peripheral: dir = 1
             memory to memory: clears the circ bit
-            peripheral to peripheral: the maddr acts as the initiator
 */
 
 #ifndef DMA_DRIVER_H
@@ -39,11 +38,30 @@ int dma_set_m2p(DMA_Channel_TypeDef *dmaX, const DMA_WordSize mSize, const DMA_W
 int dma_set_m2m(DMA_Channel_TypeDef *dmaX, const DMA_WordSize mSize, const DMA_WordSize pSize, const DMA_PL priority, const volatile void *src, const volatile void *dst, const uint16_t ndtr); //memory to memory
 
 /*
-    Each get function will start the transfers and handled enabling/disabling the channels
+    For starting the dma transfers, the corresponding channel is just enabled.
+    Disabling will be the responsibility of the caller. The interrupts can be used
+    to disable the dma on an interrupt wherein the caller defines which interrupt 
+    will do so
 */
 
-int dma_get_p2m(DMA_Channel_TypeDef *dmaX, const DMA_WordSize mSize, const DMA_WordSize pSize, const DMA_PL priority, const volatile void *maddr, const volatile void *paddr); //peripheral to memory
-int dma_get_m2p(DMA_Channel_TypeDef *dmaX, const DMA_WordSize mSize, const DMA_WordSize pSize, const DMA_PL priority, const volatile void *maddr, const volatile void *paddr); //memory to peripheral
-int dma_get_m2m(DMA_Channel_TypeDef *dmaX, const DMA_WordSize mSize, const DMA_WordSize pSize, const DMA_PL priority, const volatile void *maddr, const volatile void *paddr); //memory to memory
+static inline void dma_transfer_activate(DMA_Channel_TypeDef *dmaX, const bool teie, const bool htie, const bool tcie){
+    //activate the corresponding interrupt bits
+    //ensure a clean slate before activating the channel
+    dmaX->CCR &= ~(DMA_CCR_TEIE | DMA_CCR_HTIE | DMA_CCR_TCIE | DMA_CCR_EN);
+
+    if(teie){ //error interrupt
+        dmaX->CCR |= DMA_CCR_TEIE;
+    }
+
+    if(htie){ //half transfer interrupt
+        dmaX->CCR |= DMA_CCR_HTIE;
+    }
+
+    if(tcie){ //complete transfer interrupt
+        dmaX->CCR |= DMA_CCR_TCIE;
+    }
+
+    dmaX->CCR |= DMA_CCR_EN;
+}
 
 #endif

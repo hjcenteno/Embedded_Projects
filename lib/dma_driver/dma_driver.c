@@ -175,24 +175,7 @@ int dma_set_m2m(DMA_Channel_TypeDef *dmaX, const DMA_WordSize mSize, const DMA_W
 
     //set the mem2mem bit high
     dmaX->CCR |= DMA_CCR_MEM2MEM;
-    dmaX->CCR &= DMA_CCR_CIRC; //mem2mem and circ must NOT be set high at the same time
+    dmaX->CCR &= ~DMA_CCR_CIRC; //mem2mem and circ must NOT be set high at the same time
 
     return 0;
-}
-
-
-/*
-    Each get function will start the transfers and handled enabling/disabling the channels
-*/
-
-int dma_get_p2m(DMA_Channel_TypeDef *dmaX, const DMA_WordSize mSize, const DMA_WordSize pSize, const DMA_PL priority, const volatile void *maddr, const volatile void *paddr){
-    //peripheral to memory
-}
-
-int dma_get_m2p(DMA_Channel_TypeDef *dmaX, const DMA_WordSize mSize, const DMA_WordSize pSize, const DMA_PL priority, const volatile void *maddr, const volatile void *paddr){
-    //memory to peripheral
-}
-
-int dma_get_m2m(DMA_Channel_TypeDef *dmaX, const DMA_WordSize mSize, const DMA_WordSize pSize, const DMA_PL priority, const volatile void *maddr, const volatile void *paddr){
-    //memory to memory
 }
