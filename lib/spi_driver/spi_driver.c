@@ -5,7 +5,7 @@
 */
 
 #include "spi_driver.h"
-#include "stm32g474xx.h"
+#include "dma_driver/dma_driver.h"
 
 int init_spi(SPI_TypeDef *spiX, const SPI_Config spi_timing, const SPI_BR br, const bool lsb, SPI_Mode mode){
     //following the procedure of configuring the SPI per page 1838 of the reference manual
@@ -162,6 +162,7 @@ int disable_spi(SPI_TypeDef *spiX){
     return 0;
 }
 
+//simplex mode transmission functions 
 int spi_mosi_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen){
     //following the procedure for transmission laid out in page 1839 of the RM
     //wait until the spi is not busy
@@ -248,7 +249,27 @@ volatile uint16_t MAX_TMEOUT = 0xFFFF; //maximum cpu clock cycles to wait for th
 // int spi_miso_8bit(SPI_TypeDef *spiX, const uint8_t* buffer, const uint32_t bufLen);
 // int spi_miso_16bit(SPI_TypeDef *spiX, const uint16_t* buffer, const uint32_t bufLen);
 
-// int spi_dma_mosi_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen);
-// int spi_dma_mosi_16bit(SPI_TypeDef *spiX, const uint16_t* data, const uint32_t dataLen);
-// int spi_dma_miso_8bit(SPI_TypeDef *spiX, const uint8_t* buffer, const uint32_t bufLen);
-// int spi_dma_miso_16bit(SPI_TypeDef *spiX, const uint16_t* buffer, const uint32_t bufLen);
+/*
+    for the dma transmission, it is assumed the user already set up the peripheral
+    and master addresses with for the dma channel and activated the channel.
+    For transmission, use the dma_set_m2p function to read from the memory to the peripheral.
+    For reception, use the dma_set_p2m to read from the peripheral to the memory
+*/
+
+//simplex transmission function for the dma
+int spi_dma_start_transmit(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX){
+    //following the spi dma communication procedure from page 1843 of the RM
+    //error check the args
+    if((spiX == NULL) || (dmaX == NULL)){
+        return 1;
+    }
+
+    //if the dma channel is not null, check if it's active
+    if((dmaX->CCR & DMA_CCR_EN) == 0){
+        return 1;
+    }
+
+    //for the transmission, only enable the txdamen
+    spiX->CR2 |= SPI_CR2_TXDMAEN; //this will make the event
+    return 0;
+}

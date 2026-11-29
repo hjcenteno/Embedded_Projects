@@ -66,11 +66,16 @@ int spi_mosi_16bit(SPI_TypeDef *spiX, const uint16_t* data, const uint32_t dataL
 int spi_miso_8bit(SPI_TypeDef *spiX, uint8_t* buffer, const uint32_t bufLen);
 int spi_miso_16bit(SPI_TypeDef *spiX, uint16_t* buffer, const uint32_t bufLen);
 
-int spi_dma_mosi_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen);
-int spi_dma_mosi_16bit(SPI_TypeDef *spiX, const uint16_t* data, const uint32_t dataLen);
-int spi_dma_miso_8bit(SPI_TypeDef *spiX, uint8_t* buffer, const uint32_t bufLen);
-int spi_dma_miso_16bit(SPI_TypeDef *spiX, uint16_t* buffer, const uint32_t bufLen);
+int spi_dma_start_transmit(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX);
+int spi_dma_start_receive(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX);
+int spi_dma_close_transmit(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX);
+int spi_dma_close_receive(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX);
 
+/*
+    full/half duplex when both the mosi and miso lines are used.
+    Recommend to use the dma transfer for full/haf duplex so transmission works
+    in the background.
+*/
 int spi_transfer_8bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, const uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
 int spi_transfer_16bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, const uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
 int spi_dma_transfer_8bit(SPI_TypeDef *spiX, const uint8_t *mosiBuf, uint8_t *misoBuf, const uint32_t mosiLen, const uint32_t misoLen);
