@@ -260,7 +260,7 @@ volatile uint16_t MAX_TMEOUT = 0xFFFF; //maximum cpu clock cycles to wait for th
 */
 
 //simplex transmission function for the dma
-int spi_dma_start_transmit(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX){
+int spi_dma_start_transmit(SPI_TypeDef *spiX, const DMA_Channel_TypeDef *dmaX){
     //following the spi dma communication procedure from page 1843 of the RM
     //error check the args
     if((spiX == NULL) || (dmaX == NULL)){
@@ -279,7 +279,7 @@ int spi_dma_start_transmit(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX){
     return 0;
 }
 //simplex reception function for the dma
-int spi_dma_start_receive(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX){
+int spi_dma_start_receive(SPI_TypeDef *spiX, const DMA_Channel_TypeDef *dmaX){
     //following the spi dma communication procedure from page 1843 of the RM
     //error check the args
     if((spiX == NULL) || (dmaX == NULL)){
@@ -298,7 +298,7 @@ int spi_dma_start_receive(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX){
     return 0;
 }
 
-int spi_dma_close_transmit(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX){
+int spi_dma_close_transmit(SPI_TypeDef *spiX, const DMA_Channel_TypeDef *dmaX){
     //following the spi dma communication procedure from page 1843 of the RM
     //error check the args
     if((spiX == NULL) || (dmaX == NULL)){
@@ -321,7 +321,7 @@ int spi_dma_close_transmit(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX){
     return 0;
 }
 
-int spi_dma_close_receive(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX){
+int spi_dma_close_receive(SPI_TypeDef *spiX, const DMA_Channel_TypeDef *dmaX){
     //following the spi dma communication procedure from page 1843 of the RM
     //error check the args
     if((spiX == NULL) || (dmaX == NULL)){
@@ -344,7 +344,7 @@ int spi_dma_close_receive(SPI_TypeDef *spiX, DMA_Channel_TypeDef *dmaX){
     return 0;
 }
 
-int spi_dma_start_transfer(SPI_TypeDef *spiX, DMA_Channel_TypeDef *rx_dmaX, DMA_Channel_TypeDef *tx_dmaX){
+int spi_dma_start_transfer(SPI_TypeDef *spiX, const DMA_Channel_TypeDef *rx_dmaX, const DMA_Channel_TypeDef *tx_dmaX){
     //error check the args
     if((spiX == NULL) || (rx_dmaX == NULL) || (tx_dmaX == NULL)){
         return 1;
@@ -362,7 +362,7 @@ int spi_dma_start_transfer(SPI_TypeDef *spiX, DMA_Channel_TypeDef *rx_dmaX, DMA_
     return 0;
 }
 
-int spi_dma_close_transfer(SPI_TypeDef *spiX, DMA_Channel_TypeDef *rx_dmaX, DMA_Channel_TypeDef *tx_dmaX){
+int spi_dma_close_transfer(SPI_TypeDef *spiX, const DMA_Channel_TypeDef *rx_dmaX, const DMA_Channel_TypeDef *tx_dmaX){
     //following the spi dma communication procedure from page 1843 of the RM
     //error check the args
     if((spiX == NULL) || (rx_dmaX == NULL) || (tx_dmaX == NULL)){
