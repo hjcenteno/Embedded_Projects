@@ -13,7 +13,7 @@
 
 #include "common_includes/common_includes.h"
 #include "spi_driver/spi_driver.h"
-#include "dma_driver/dma_driver.h"
+// #include "dma_driver/dma_driver.h"
 #include "stm32g474xx.h"
 #include "system_time/timx_utils.h"
 #include "devices/st7735s.h"
@@ -60,6 +60,23 @@ void init_gpioPins(void){
     GPIOA->PUPDR |= (GPIO_PUPDR_PUPD5_1 | GPIO_PUPDR_PUPD7_1);
 }
 
+/*
+    The steps to read the table are as such:
+        1. read the command and send it with a0 low through the spi
+        2. the next entry is assumed to be N args
+            *if n is 0, the next two bytes are assumed to be the delay. 
+            *if n is not 0, the next n bytes are the arguments
+        3. if sending the arguments, A0 must first be driven high
+        4. after all that, the next 2 bytes is assumed to be the delay
+    This is repeated for the whole table.
+*/
+void init_st7735s(void){
+    uint16_t delayAmt = 0;
+    for(uint16_t i = 0; i < ST7735_INIT_CMDS_LEN; i++){
+
+    }
+}
+
 int main(void){
     //initializations
     //set up 24 Mhz hse as the system clock
@@ -70,4 +87,14 @@ int main(void){
     init_tim(TIM6);
 
     init_gpioPins();
+
+    RCC->APB2ENR |= RCC_APB2ENR_SPI1EN;
+    //following the spi configuration laid out in the user manual for the msp1803
+    init_spi(SPI1, CPOL_L_CPHA_L, SPI_BR_2, false, simplex_txonly);
+    set_spi_dataSize(SPI1, false); //first set up the spi to send 8 bits
+    enable_spi(SPI1);
+
+    //run the init cmds for the st7735s
+    init_st7735s();
+
 }

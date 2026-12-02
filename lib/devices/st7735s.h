@@ -171,6 +171,16 @@ extern uint16_t st7735_FB[ST7735_HEIGHT * ST7735_WIDTH]; //the full frame buffer
     This is repeated for the whole table.
 */
 extern const uint8_t st7735_init_cmds[];
+#define ST7735_INIT_CMDS_LEN (150u)
+
+//the transistions go as how the enum is defined below then wraps around
+typedef enum st7735_cmd_state_t{
+    READING_CMD, //goes to argc
+    READING_ARGC, //goes to argv if argc != 0, else go to delay1
+    READING_ARGV, //goes to delay 1
+    READING_DELAY1, //goes delay2
+    READING_DELAY2 //revery back to cmd
+} ST7735_CMD_STATE;
 
 extern uint8_t st7735_raset_args[ST7735_RASET_ARGC];
 extern uint8_t st7735_caset_args[ST7735_CASET_ARGC];
