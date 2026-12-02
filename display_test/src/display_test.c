@@ -48,6 +48,11 @@ void init_gpioPins(void){
     GPIOB->PUPDR &= ~GPIO_PUPDR_PUPD6;
     GPIOB->PUPDR |= GPIO_PUPDR_PUPD6_0; //set cs to pull up for logic low
     RUN_CS_HIGH; //set the cs to high
+
+    //per the st7735s reference manual, reset is is active low
+    GPIOA->PUPDR &= ~GPIO_PUPDR_PUPD6;
+    GPIOA->PUPDR |= GPIO_PUPDR_PUPD6_1; //set RESET to pull down for logic high
+    RUN_RESET_LOW; //set the reset to low
     
     //CS, Reset, and A0 set up as general output
     GPIOA->MODER |= (GPIO_MODER_MODE6_0); //reset
