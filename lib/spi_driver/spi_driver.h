@@ -61,10 +61,10 @@ void set_spi_dataSize(SPI_TypeDef *spiX, const bool use16Bits);
     For both the miso and mosi functions, the user is responsible for creating the 
     idle state for communicating, the dma functions will handle the dma stuff
 */
-int spi_mosi_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen);
-int spi_mosi_16bit(SPI_TypeDef *spiX, const uint16_t* data, const uint32_t dataLen);
-int spi_miso_8bit(SPI_TypeDef *spiX, uint8_t* buffer, const uint32_t bufLen);
-int spi_miso_16bit(SPI_TypeDef *spiX, uint16_t* buffer, const uint32_t bufLen);
+int spi_transmit_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen);
+int spi_transmit_16bit(SPI_TypeDef *spiX, const uint16_t* data, const uint32_t dataLen);
+int spi_receive_8bit(SPI_TypeDef *spiX, uint8_t* buffer, const uint32_t bufLen);
+int spi_receive_16bit(SPI_TypeDef *spiX, uint16_t* buffer, const uint32_t bufLen);
 
 int spi_dma_start_transmit(SPI_TypeDef *spiX, const DMA_Channel_TypeDef *dmaX);
 int spi_dma_start_receive(SPI_TypeDef *spiX, const DMA_Channel_TypeDef *dmaX);

@@ -166,7 +166,7 @@ int disable_spi(SPI_TypeDef *spiX){
 }
 
 //simplex mode transmission functions 
-int spi_mosi_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen){
+int spi_transmit_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen){
     //following the procedure for transmission laid out in page 1839 of the RM
     //wait until the spi is not busy
     volatile uint16_t MAX_TMEOUT = 0xFFFF; //maximum cpu clock cycles to wait for the spi bus to not be busy
@@ -209,7 +209,7 @@ int spi_mosi_8bit(SPI_TypeDef *spiX, const uint8_t* data, const uint32_t dataLen
     return 0;
 }
 
-int spi_mosi_16bit(SPI_TypeDef *spiX, const uint16_t* data, const uint32_t dataLen){
+int spi_transmit_16bit(SPI_TypeDef *spiX, const uint16_t* data, const uint32_t dataLen){
 volatile uint16_t MAX_TMEOUT = 0xFFFF; //maximum cpu clock cycles to wait for the spi bus to not be busy
     while(spiX->SR & SPI_SR_BSY){
         if((--MAX_TMEOUT) == 0){
