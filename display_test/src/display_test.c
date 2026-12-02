@@ -20,10 +20,19 @@
 
 #define CS_SET (GPIO_BSRR_BS6)
 #define CS_RESET (GPIO_BRR_BR6)
+#define RUN_CS_HIGH (GPIOB->BSRR = CS_SET)
+#define RUN_CS_LOW (GPIOB->BSRR = CS_RESET)
+
 #define RESET_SET (GPIO_BSRR_BS6)
 #define RESET_RESET (GPIO_BRR_BR6)
+#define RUN_RESET_HIGH (GPIOA->BSRR = RESET_SET)
+#define RUN_RESET_LOW (GPIOA->BSRR = RESET_RESET)
+
 #define A0_SET (GPIO_BSRR_BS7)
 #define A0_RESET (GPIO_BRR_BR7)
+#define RUN_AO_HIGH (GPIOC->BSRR = A0_SET)
+#define RUN_AO_LOW (GPIOC->BSRR = A0_RESET)
+
 
 //initiates the pins for the display
 void init_gpioPins(void){
@@ -35,14 +44,18 @@ void init_gpioPins(void){
     GPIOB->MODER &= ~(GPIO_MODER_MODE6);
     GPIOC->MODER &= ~(GPIO_MODER_MODE7);
 
+    //cs will be idle high. CS low enables the display's chip
+    GPIOB->PUPDR &= ~GPIO_PUPDR_PUPD6;
+    GPIOB->PUPDR |= GPIO_PUPDR_PUPD6_0; //set cs to pull up for logic low
+    RUN_CS_HIGH; //set the cs to high
+    
     //CS, Reset, and A0 set up as general output
     GPIOA->MODER |= (GPIO_MODER_MODE6_0); //reset
     GPIOB->MODER |= (GPIO_MODER_MODE6_0); //cs
-    GPIOC->MODER |= (GPIO_MODER_MODE6_0); //ao
+    GPIOC->MODER |= (GPIO_MODER_MODE7_0); //ao
 
     //configure sda and sck pin
     //configure the af pins
-    GPIOA->MODER |= (GPIO_MODER_MODE7_1 | GPIO_MODER_MODE5_1);
     GPIOA->AFR[0] &= ~(GPIO_AFRL_AFSEL5 | GPIO_AFRL_AFSEL7); //af5 for SPI 1
     GPIOA->AFR[0] |= (SET_PIN(5, GPIO_AFRL_AFSEL5_Pos) | SET_PIN(5, GPIO_AFRL_AFSEL7_Pos));
 
@@ -58,6 +71,8 @@ void init_gpioPins(void){
     //set pa5, pa7 to pull down
     GPIOA->PUPDR &= ~(GPIO_PUPDR_PUPD5 | GPIO_PUPDR_PUPD7);
     GPIOA->PUPDR |= (GPIO_PUPDR_PUPD5_1 | GPIO_PUPDR_PUPD7_1);
+    //write pa5, pa7 as AF for the sda and sck for the spi
+    GPIOA->MODER |= (GPIO_MODER_MODE7_1 | GPIO_MODER_MODE5_1);
 }
 
 /*
@@ -72,8 +87,24 @@ void init_gpioPins(void){
 */
 void init_st7735s(void){
     uint16_t delayAmt = 0;
-    for(uint16_t i = 0; i < ST7735_INIT_CMDS_LEN; i++){
+    ST7735_CMD_STATE currState = READING_CMD;
+    uint8_t argc = 0;
 
+    for(uint16_t i = 0; i < ST7735_INIT_CMDS_LEN; i++){
+        switch(currState){
+            case READING_CMD: //set the a0 low
+                break;
+            case READING_ARGC:
+                break;
+            case READING_ARGV:
+                break;
+            case READING_DELAY1:
+                break;
+            case READING_DELAY2:
+                break;
+            default:
+                continue;
+        }
     }
 }
 
@@ -95,6 +126,7 @@ int main(void){
     enable_spi(SPI1);
 
     //run the init cmds for the st7735s
+    RUN_CS_LOW; //enable the device chip
     init_st7735s();
 
 }
