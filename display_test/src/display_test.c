@@ -15,6 +15,7 @@
 #include "common_includes/common_includes.h"
 #include "spi_driver/spi_driver.h"
 // #include "dma_driver/dma_driver.h"
+#include "uart_driver/lpuart_driver.h"
 #include "stm32g474xx.h"
 #include "system_time/timx_utils.h"
 #include "devices/st7735s.h"
@@ -104,14 +105,19 @@ void init_gpioPins(void){
 void init_st7735s(void){
     uint16_t delayAmt = 0;
     ST7735_CMD_STATE currState = READING_CMD;
+    uint8_t argc = 0;
 
     for(uint16_t i = 0; i < ST7735_INIT_CMDS_LEN; i++){
         const uint8_t spi_tx_buf = st7735_init_cmds[i]; //the thing that spi will transmit
-        uint8_t argc = 0;
         switch(currState){
             case READING_CMD: //set the a0 low
                 RUN_AO_LOW; //sending a command
-                spi_transmit_8bit(SPI1, &spi_tx_buf, sizeof(spi_tx_buf));
+                if(spi_transmit_8bit(SPI1, &spi_tx_buf, sizeof(spi_tx_buf)) == 1){
+                    RUN_SPI_ERR_LED_HIGH;
+                }else{
+                    RUN_SPI_ERR_LED_low;
+                }
+                // client_transmit(&spi_tx_buf, sizeof(spi_tx_buf));
                 currState = READING_ARGC; //the argc is next
                 RUN_AO_HIGH; //going to send data from now on
                 continue;
@@ -121,9 +127,14 @@ void init_st7735s(void){
                 continue;
             case READING_ARGV:
                 //reading the arguments
-                if((--argc) > 0){
-                    spi_transmit_8bit(SPI1, &spi_tx_buf, sizeof(spi_tx_buf));
-                }else{ //transition once all the arguments are read
+                // client_transmit(&spi_tx_buf, sizeof(spi_tx_buf));
+                // spi_transmit_8bit(SPI1, &spi_tx_buf, sizeof(spi_tx_buf));
+                if(spi_transmit_8bit(SPI1, &spi_tx_buf, sizeof(spi_tx_buf)) == 1){
+                    RUN_SPI_ERR_LED_HIGH;
+                }else{
+                    RUN_SPI_ERR_LED_low;
+                }
+                if((--argc) == 0){
                     currState = READING_DELAY1;
                 }
                 continue;
@@ -134,6 +145,7 @@ void init_st7735s(void){
             case READING_DELAY2:
                 delayAmt += (uint16_t)spi_tx_buf;
                 delay_ms(TIM6, (uint32_t)delayAmt); //delay the amount read
+                delayAmt = 0; //reset the delay amount after the delay
                 currState = READING_CMD;
                 continue;
             default:
@@ -150,6 +162,8 @@ int main(void){
     //use the tim6 as a basic timer
     RCC->APB1ENR1 |= RCC_APB1ENR1_TIM6EN;
     init_tim(TIM6);
+
+    // init_lpuart();
 
     init_gpioPins();
 
