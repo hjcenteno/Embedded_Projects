@@ -18,7 +18,6 @@ int init_lpuart(void){
     RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN; //set the timer for gpioa
     
     GPIOA->MODER &= ~(GPIO_MODER_MODE2); //pa2 acts as lpuart tx; pa6 acts as the lpuart cts
-    GPIOA->MODER |= GPIO_MODER_MODER2_1; //sets to moder to 10
     
     //from af12, pa2 is tx for lpuart. so configure the af registers to the corresponding pins
     GPIOA->AFR[0] &= ~(GPIO_AFRL_AFRL2); //clear the bits
@@ -27,6 +26,7 @@ int init_lpuart(void){
     //configure the ospeedr register from the datasheet to set the bits to '10'
     GPIOA->OSPEEDR &= ~(GPIO_OSPEEDR_OSPEED2);
     GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED2_1; //set it to 10
+    GPIOA->MODER |= GPIO_MODER_MODER2_1; //sets to moder to 10
     
     //enable the pwr interface for backup domain access
     //refer to page 231 of the reference manual 0440 rev 9 for the stm32 g4 series
