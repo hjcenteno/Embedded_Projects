@@ -174,7 +174,7 @@ extern const uint8_t st7735_init_cmds[];
 #define ST7735_INIT_CMDS_LEN (150u)
 
 //the transistions go as how the enum is defined below then wraps around
-typedef enum st7735_cmd_state_t{
+typedef enum st7735_cmd_state_t : uint8_t{
     READING_CMD, //goes to argc
     READING_ARGC, //goes to argv if argc != 0, else go to delay1
     READING_ARGV, //goes to delay 1

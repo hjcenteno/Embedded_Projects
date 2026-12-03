@@ -9,6 +9,7 @@
         a0 | d9 | pc7
         sda | d11  | pa7
         sck | d13 | pa5
+        led | d7 | pa8
 */
 
 #include "common_includes/common_includes.h"
@@ -19,19 +20,22 @@
 #include "devices/st7735s.h"
 
 #define CS_SET (GPIO_BSRR_BS6)
-#define CS_RESET (GPIO_BRR_BR6)
+#define CS_RESET (GPIO_BSRR_BR6)
 #define RUN_CS_HIGH (GPIOB->BSRR = CS_SET)
 #define RUN_CS_LOW (GPIOB->BSRR = CS_RESET)
 
 #define RESET_SET (GPIO_BSRR_BS6)
-#define RESET_RESET (GPIO_BRR_BR6)
+#define RESET_RESET (GPIO_BSRR_BR6)
 #define RUN_RESET_HIGH (GPIOA->BSRR = RESET_SET)
 #define RUN_RESET_LOW (GPIOA->BSRR = RESET_RESET)
 
 #define A0_SET (GPIO_BSRR_BS7)
-#define A0_RESET (GPIO_BRR_BR7)
+#define A0_RESET (GPIO_BSRR_BR7)
 #define RUN_AO_HIGH (GPIOC->BSRR = A0_SET)
 #define RUN_AO_LOW (GPIOC->BSRR = A0_RESET)
+
+#define RUN_SPI_ERR_LED_HIGH (GPIOA->BSRR = GPIO_BSRR_BS8)
+#define RUN_SPI_ERR_LED_low (GPIOA->BSRR = GPIO_BSRR_BR8)
 
 
 //initiates the pins for the display
@@ -40,7 +44,7 @@ void init_gpioPins(void){
     RCC->AHB2ENR |= (RCC_AHB2ENR_GPIOAEN | RCC_AHB2ENR_GPIOBEN | RCC_AHB2ENR_GPIOCEN);
 
     //configure the moder pins
-    GPIOA->MODER &= ~(GPIO_MODER_MODE6 | GPIO_MODER_MODE7 | GPIO_MODER_MODE5);
+    GPIOA->MODER &= ~(GPIO_MODER_MODE6 | GPIO_MODER_MODE7 | GPIO_MODER_MODE5 | GPIO_MODER_MODE8);
     GPIOB->MODER &= ~(GPIO_MODER_MODE6);
     GPIOC->MODER &= ~(GPIO_MODER_MODE7);
 
@@ -52,10 +56,17 @@ void init_gpioPins(void){
     //per the st7735s reference manual, reset is is active low
     GPIOA->PUPDR &= ~GPIO_PUPDR_PUPD6;
     GPIOA->PUPDR |= GPIO_PUPDR_PUPD6_1; //set RESET to pull down for logic high
-    RUN_RESET_LOW; //set the reset to low
-    
+    RUN_RESET_HIGH; //set the reset to high so the display doesn't reset
+
+    //going to default A0 to being active high as low indicates a command to be sent through spi
+    GPIOC->PUPDR &= ~GPIO_PUPDR_PUPD7;
+    GPIOC->PUPDR |= GPIO_PUPDR_PUPD7_0; //set A0 to pull up for active high
+    RUN_AO_HIGH;
+
+    RUN_SPI_ERR_LED_low;
+
     //CS, Reset, and A0 set up as general output
-    GPIOA->MODER |= (GPIO_MODER_MODE6_0); //reset
+    GPIOA->MODER |= (GPIO_MODER_MODE6_0 | GPIO_MODER_MODE8_0); //reset and the err led
     GPIOB->MODER |= (GPIO_MODER_MODE6_0); //cs
     GPIOC->MODER |= (GPIO_MODER_MODE7_0); //ao
 
@@ -93,20 +104,38 @@ void init_gpioPins(void){
 void init_st7735s(void){
     uint16_t delayAmt = 0;
     ST7735_CMD_STATE currState = READING_CMD;
-    uint8_t argc = 0;
 
     for(uint16_t i = 0; i < ST7735_INIT_CMDS_LEN; i++){
+        const uint8_t spi_tx_buf = st7735_init_cmds[i]; //the thing that spi will transmit
+        uint8_t argc = 0;
         switch(currState){
             case READING_CMD: //set the a0 low
-                break;
+                RUN_AO_LOW; //sending a command
+                spi_transmit_8bit(SPI1, &spi_tx_buf, sizeof(spi_tx_buf));
+                currState = READING_ARGC; //the argc is next
+                RUN_AO_HIGH; //going to send data from now on
+                continue;
             case READING_ARGC:
-                break;
+                argc = spi_tx_buf; //at this point, the tx buf holds argc
+                currState = (argc != 0) ? READING_ARGV : READING_DELAY1;
+                continue;
             case READING_ARGV:
-                break;
+                //reading the arguments
+                if((--argc) > 0){
+                    spi_transmit_8bit(SPI1, &spi_tx_buf, sizeof(spi_tx_buf));
+                }else{ //transition once all the arguments are read
+                    currState = READING_DELAY1;
+                }
+                continue;
             case READING_DELAY1:
-                break;
+                delayAmt += (uint16_t)spi_tx_buf;
+                currState = READING_DELAY2;
+                continue;
             case READING_DELAY2:
-                break;
+                delayAmt += (uint16_t)spi_tx_buf;
+                delay_ms(TIM6, (uint32_t)delayAmt); //delay the amount read
+                currState = READING_CMD;
+                continue;
             default:
                 continue;
         }
