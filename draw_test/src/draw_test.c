@@ -14,6 +14,7 @@
 */
 
 #include "common_includes/common_includes.h"
+#include "devices/display_driver.h"
 #include "spi_driver/spi_driver.h"
 #include "dma_driver/dma_driver.h"
 #include "uart_driver/lpuart_driver.h"
@@ -179,4 +180,32 @@ int main(void){
     //run the init cmds for the st7735s
     RUN_CS_LOW; //enable the device chip
     init_st7735s();
+    
+    //send a ramwr command to start continuous data stream to draw the display
+    RUN_AO_LOW;
+    uint8_t cmd = ST7735_RAMWR;
+    spi_transmit_8bit(SPI1, &cmd, sizeof(uint8_t));
+    RUN_AO_HIGH;
+
+    //reconfigure the spi to be 16bit
+    set_spi_dataSize(SPI1, true);
+    enable_spi(SPI1);
+
+    //configure the DMA
+    RCC->AHB1ENR |= RCC_AHB1ENR_DMA1EN;
+    init_dma(DMA1_Channel1, true, true, false);
+
+    //the dma will transfer from the frame buffer to the spi
+    dma_set_m2p(
+        DMA1_Channel1, dma_halfWord, dma_halfWord, dma_high,
+        &st7735_FB, &SPI1->DR, ST7735_DIM
+    );
+
+    //set the display context window and its frame buffer
+    set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB); //set up the dimensions of the display
+
+    //currently, the display driver will continuously stream data
+    set_display_background(ST7735_COLOR565(3, 5, 4)); //random color
+
+    return 0;
 }

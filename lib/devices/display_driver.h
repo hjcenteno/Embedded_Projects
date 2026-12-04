@@ -1,5 +1,33 @@
 /*
     Author: Henry Centeno
     Description:
+        The display driver will act as a chip agnostic driver that simply takes in
+        a global frame buffer. It will be written with using 16 bit cpnfigurations for
+        the display chip and the communication's transfer. Each function that would draw
+        on the screen just changes the groups of bytes that the user wishes to draw to. 
+        Much of the inspiration for how the driver will work comes from raylib. This 
+        function will not be responsible for sending the frame buffer through whatever 
+        communication protocol that is needed to make the display work.
+
+        The frame buffer sent will act as the global window context. Before using any of the functios,
+        the display must have been defined.
 */
 
+#ifndef DISPLAY_DRIVER_H 
+#define DISPLAY_DRIVER_H
+
+#include "common_includes/common_includes.h"
+
+//set up the globals for the display driver, the internals will be private to the user
+void set_display_window(const uint16_t height, const uint16_t width, const uint16_t *fb);
+void set_display_fontStyle(const uint8_t textSize, const uint16_t color, const uint8_t *font);
+void set_display_background(const uint16_t color);
+
+//drawing functions
+void draw_pixelconst (uint16_t x, const uint16_t y, const uint16_t color); //draw a single pixel at (x, y) with color
+void draw_rect(
+    const uint16_t x, const uint16_t y, 
+    const uint16_t rectWidth, const uint16_t rectHeight, const uint16_t color
+);
+
+#endif
