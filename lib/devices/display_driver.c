@@ -55,9 +55,11 @@ void set_display_background(const uint16_t color){
     }
 
     Display.bg_color = color;
+    const uint16_t fb_len = Display.fb_len; //take a note of the display's fb len
+    uint16_t *const fb = Display.fb; //the pointer can't be change, but its contents can
 
     //set eacj pixel to be the color specified
-    for(uint16_t pixel_idx = 0; pixel_idx < Display.fb_len; pixel_idx++){
-        Display.fb[pixel_idx] = color;
+    for(uint16_t pixel_idx = 0; pixel_idx < fb_len; pixel_idx++){
+        fb[pixel_idx] = color;
     }
 }
