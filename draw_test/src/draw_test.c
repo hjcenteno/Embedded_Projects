@@ -212,42 +212,40 @@ int main(void){
     enable_spi(SPI1);
 
     //configure the DMA and the dmamux
-    // RCC->AHB1ENR |= (RCC_AHB1ENR_DMA1EN | RCC_AHB1ENR_DMAMUX1EN);
-    // (void)RCC->AHB1ENR;
-    // //connect the dmamux channel to spi1 tx resouce so the dma can work
-    // DMAMUX1_Channel0->CCR &= ~DMAMUX_CxCR_DMAREQ_ID;
-    // DMAMUX1_Channel0->CCR = SET_PIN(11, DMAMUX_CxCR_DMAREQ_ID_Pos); //from the table in the RM on page 420
-    // init_dma(DMA1_Channel1, true, true, false);
+    RCC->AHB1ENR |= (RCC_AHB1ENR_DMA1EN | RCC_AHB1ENR_DMAMUX1EN);
+    //connect the dmamux channel to spi1 tx resouce so the dma can work
+    DMAMUX1_Channel0->CCR &= ~DMAMUX_CxCR_DMAREQ_ID;
+    DMAMUX1_Channel0->CCR = SET_PIN(11, DMAMUX_CxCR_DMAREQ_ID_Pos); //from the table in the RM on page 420
+    init_dma(DMA1_Channel1, true, true, false);
     
-    // //the dma will transfer from the frame buffer to the spi
-    // dma_set_m2p(
-    //     DMA1_Channel1, dma_halfWord, dma_halfWord, dma_high,
-    //     &st7735_FB, &SPI1->DR, ST7735_DIM
-    // );
+    //the dma will transfer from the frame buffer to the spi
+    dma_set_m2p(
+        DMA1_Channel1, dma_halfWord, dma_halfWord, dma_high,
+        &st7735_FB, &SPI1->DR, ST7735_DIM
+    );
 
     //set the display context window and its frame buffer
     set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB, ST7735_DIM); //set up the dimensions of the display
 
     //currently, the display driver will continuously stream data
-    set_display_background(ST7735_COLOR565(132, 200, 40)); //random color, I want to see what this would look like
-    spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
+    set_display_background(ST7735_COLOR565(255, 0, 40)); //random color, I want to see what this would look like
 
-    // dma_transfer_activate(DMA1_Channel1, false, false, true); //just interrupt on the transfer complete
+    dma_transfer_activate(DMA1_Channel1, false, false, true); //just interrupt on the transfer complete
 
-    //set up the dma interrupt
-    // NVIC_SetPriority(DMA1_Channel1_IRQn, 1);
-    // NVIC_EnableIRQ(DMA1_Channel1_IRQn);
+    // set up the dma interrupt
+    NVIC_SetPriority(DMA1_Channel1_IRQn, 1);
+    NVIC_EnableIRQ(DMA1_Channel1_IRQn);
 
-    // spi_dma_start_transmit(SPI1, DMA1_Channel1);
+    spi_dma_start_transmit(SPI1, DMA1_Channel1);
 
-    // while(1){
-    //     //check if it is safe to disable the spi
-    //     if(GBL_DISABLE_SPI_DMA){
-    //         GBL_DISABLE_SPI_DMA = false;
-    //         DMA1_Channel1->CCR &= ~DMA_CCR_EN;
-    //         spi_dma_close_transmit(SPI1, DMA1_Channel1);
-    //     }
-    // }
+    while(1){
+        //check if it is safe to disable the spi
+        if(GBL_DISABLE_SPI_DMA){
+            GBL_DISABLE_SPI_DMA = false;
+            DMA1_Channel1->CCR &= ~DMA_CCR_EN;
+            spi_dma_close_transmit(SPI1, DMA1_Channel1);
+        }
+    }
 
     return 0;
 }
