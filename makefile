@@ -34,6 +34,11 @@ DEPFLAGS := -MMD -MP
 
 OBJDUMP  := arm-none-eabi-objdump
 
+# Colored disassembly needs binutils >= 2.40 (Arm GNU Toolchain 12.3+).
+# Older objdumps lack the flags, so probe for them and fall back to plain output.
+OBJDUMP_COLOR := $(shell $(OBJDUMP) --help 2>/dev/null | grep -q disassembler-color \
+                   && echo --disassembler-color=extended --visualize-jumps=extended-color)
+
 PROGRAMS := $(basename $(notdir $(wildcard $(SRC_DIR)/*.c)))
 
 # Top-level project dispatch: lets you run `make <project>` /
@@ -306,7 +311,7 @@ flash-$(1): $(BIN_DIR)/$(1).elf
 
 # make disarm-blink -> build + page through the disassembly (C source interleaved with asm)
 disarm-$(1): $(BIN_DIR)/$(1).elf
-	@$(OBJDUMP) -d -S $$< | less
+	@$(OBJDUMP) -d -S $(OBJDUMP_COLOR) $$< | less -R
 
 endef
 

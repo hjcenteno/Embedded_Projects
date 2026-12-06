@@ -32,7 +32,7 @@ const uint8_t st7735_init_cmds[] = {
     ST7735_PWCTR5, 2, 0x8Au, 0xEEu, 0, 0,
     ST7735_VMCTR1, 1, 0x0Eu, 0, 0,
     ST7735_INVOFF, 0, 0, 0,
-    ST7735_MADCTL, 1, 0xC8u, 0, 0,
+    ST7735_MADCTL, 1, 0xC0u, 0, 0,
     ST7735_COLMOD, 1, 0x05u, 0, 0,
     ST7735_RASET, 4, 0x00u, 0x00u, 0x00u, 0x9Fu, 0, 0,
     ST7735_CASET, 4, 0x00u, 0x00u, 0x00u, 0x7Fu, 0, 0,

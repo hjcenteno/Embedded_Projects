@@ -117,6 +117,7 @@ void init_st7735s(void){
                 }else{
                     RUN_SPI_ERR_LED_low;
                 }
+
                 // client_transmit(&spi_tx_buf, sizeof(spi_tx_buf));
                 currState = READING_ARGC; //the argc is next
                 RUN_AO_HIGH; //going to send data from now on
@@ -134,6 +135,7 @@ void init_st7735s(void){
                 }else{
                     RUN_SPI_ERR_LED_low;
                 }
+
                 if((--argc) == 0){
                     currState = READING_DELAY1;
                 }
@@ -176,5 +178,4 @@ int main(void){
     //run the init cmds for the st7735s
     RUN_CS_LOW; //enable the device chip
     init_st7735s();
-
 }

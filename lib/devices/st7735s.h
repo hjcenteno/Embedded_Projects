@@ -157,7 +157,8 @@
 
 #define ST7735_HEIGHT (160u)
 #define ST7735_WIDTH (128u)
-extern uint16_t st7735_FB[ST7735_HEIGHT * ST7735_WIDTH]; //the full frame buffer of continous bytes, the user can the divide this memory space as needed
+#define ST7735_DIM (ST7735_HEIGHT * ST7735_WIDTH)
+extern uint16_t st7735_FB[ST7735_DIM]; //the full frame buffer of continous bytes, the user can the divide this memory space as needed
 
 /*
     This table will be read a flat read of commands, its arguments and delays.
