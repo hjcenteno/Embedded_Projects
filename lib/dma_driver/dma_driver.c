@@ -95,7 +95,6 @@ static int dma_channel_config(DMA_Channel_TypeDef *dmaX, const DMA_WordSize mSiz
 
     //write the number of transfers
     dmaX->CNDTR = ndtr;
-    // *(volatile uint16_t* )&dmaX->CNDTR = ndtr; //avoid an underflow bug
 
     return 0;
 }

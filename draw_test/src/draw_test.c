@@ -213,6 +213,7 @@ int main(void){
 
     //configure the DMA and the dmamux
     RCC->AHB1ENR |= (RCC_AHB1ENR_DMA1EN | RCC_AHB1ENR_DMAMUX1EN);
+    
     //connect the dmamux channel to spi1 tx resouce so the dma can work
     DMAMUX1_Channel0->CCR &= ~DMAMUX_CxCR_DMAREQ_ID;
     DMAMUX1_Channel0->CCR = SET_PIN(11, DMAMUX_CxCR_DMAREQ_ID_Pos); //from the table in the RM on page 420
@@ -244,6 +245,7 @@ int main(void){
             GBL_DISABLE_SPI_DMA = false;
             DMA1_Channel1->CCR &= ~DMA_CCR_EN;
             spi_dma_close_transmit(SPI1, DMA1_Channel1);
+            RUN_CS_HIGH;
         }
     }
 
