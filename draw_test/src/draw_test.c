@@ -40,6 +40,7 @@
 #define RUN_SPI_ERR_LED_HIGH (GPIOA->BSRR = GPIO_BSRR_BS8)
 #define RUN_SPI_ERR_LED_low (GPIOA->BSRR = GPIO_BSRR_BR8)
 
+bool GBL_DISABLE_SPI_DMA = false; //this just lets the mcu know if it is safe to stop the dma transfer
 
 //initiates the pins for the display
 void init_gpioPins(void){
@@ -123,10 +124,12 @@ void init_st7735s(void){
                 // client_transmit(&spi_tx_buf, sizeof(spi_tx_buf));
                 currState = READING_ARGC; //the argc is next
                 RUN_AO_HIGH; //going to send data from now on
+                
                 continue;
             case READING_ARGC:
                 argc = spi_tx_buf; //at this point, the tx buf holds argc
                 currState = (argc != 0) ? READING_ARGV : READING_DELAY1;
+                
                 continue;
             case READING_ARGV:
                 //reading the arguments
@@ -141,21 +144,38 @@ void init_st7735s(void){
                 if((--argc) == 0){
                     currState = READING_DELAY1;
                 }
+                
                 continue;
             case READING_DELAY1:
                 delayAmt += (uint16_t)spi_tx_buf;
                 currState = READING_DELAY2;
+                
                 continue;
             case READING_DELAY2:
                 delayAmt += (uint16_t)spi_tx_buf;
                 delay_ms(TIM6, (uint32_t)delayAmt); //delay the amount read
                 delayAmt = 0; //reset the delay amount after the delay
                 currState = READING_CMD;
+                
                 continue;
             default:
                 continue;
         }
     }
+}
+
+//the dma interrupt handler
+void DMA1_Channel1_IRQHandler(){
+    //this should fire on the TCIE flag
+    if((DMA1->ISR & DMA_ISR_TCIF1) == 0){
+        return; //early return in case the function was called for some other reason
+    }
+
+    //on the transfer complete, let the mcu it is safe to disable the spi-dma transfer
+    GBL_DISABLE_SPI_DMA = true;
+
+    //clear the tcie flag
+    DMA1->IFCR &= ~DMA_IFCR_CTCIF1;
 }
 
 int main(void){
@@ -185,7 +205,7 @@ int main(void){
     RUN_AO_LOW;
     uint8_t cmd = ST7735_RAMWR;
     spi_transmit_8bit(SPI1, &cmd, sizeof(uint8_t));
-    RUN_AO_HIGH;
+    RUN_AO_HIGH; //start sending data again
 
     //reconfigure the spi to be 16bit
     set_spi_dataSize(SPI1, true);
@@ -205,7 +225,23 @@ int main(void){
     set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB); //set up the dimensions of the display
 
     //currently, the display driver will continuously stream data
-    set_display_background(ST7735_COLOR565(3, 5, 4)); //random color
+    set_display_background(ST7735_COLOR565(132, 200, 40)); //random color, I want to see what this would look like
+    
+    dma_transfer_activate(DMA1_Channel1, false, false, true); //just interrupt on the transfer complete
+
+    //set up the dma interrupt
+    NVIC_SetPriority(DMA1_Channel1_IRQn, 1);
+    NVIC_EnableIRQ(DMA1_Channel1_IRQn);
+
+    spi_dma_start_transmit(SPI1, DMA1_Channel1);
+
+    while(1){
+        //check if it is safe to disable the spi
+        if(GBL_DISABLE_SPI_DMA){
+            DMA1_Channel1->CCR &= ~DMA_CCR_EN;
+            spi_dma_close_transmit(SPI1, DMA1_Channel1);
+        }
+    }
 
     return 0;
 }
