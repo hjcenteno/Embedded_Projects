@@ -40,7 +40,7 @@
 #define RUN_SPI_ERR_LED_HIGH (GPIOA->BSRR = GPIO_BSRR_BS8)
 #define RUN_SPI_ERR_LED_low (GPIOA->BSRR = GPIO_BSRR_BR8)
 
-bool GBL_DISABLE_SPI_DMA = false; //this just lets the mcu know if it is safe to stop the dma transfer
+volatile bool GBL_DISABLE_SPI_DMA = false; //this just lets the mcu know if it is safe to stop the dma transfer
 
 //initiates the pins for the display
 void init_gpioPins(void){
@@ -175,7 +175,7 @@ void DMA1_Channel1_IRQHandler(){
     GBL_DISABLE_SPI_DMA = true;
 
     //clear the tcie flag
-    DMA1->IFCR &= ~DMA_IFCR_CTCIF1;
+    DMA1->IFCR = DMA_IFCR_CTCIF1;
 }
 
 int main(void){
@@ -222,7 +222,7 @@ int main(void){
     );
 
     //set the display context window and its frame buffer
-    set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB); //set up the dimensions of the display
+    set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB, ST7735_DIM); //set up the dimensions of the display
 
     //currently, the display driver will continuously stream data
     set_display_background(ST7735_COLOR565(132, 200, 40)); //random color, I want to see what this would look like
@@ -238,6 +238,7 @@ int main(void){
     while(1){
         //check if it is safe to disable the spi
         if(GBL_DISABLE_SPI_DMA){
+            GBL_DISABLE_SPI_DMA = false;
             DMA1_Channel1->CCR &= ~DMA_CCR_EN;
             spi_dma_close_transmit(SPI1, DMA1_Channel1);
         }

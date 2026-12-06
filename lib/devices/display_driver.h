@@ -19,7 +19,7 @@
 #include "common_includes/common_includes.h"
 
 //set up the globals for the display driver, the internals will be private to the user
-void set_display_window(const uint16_t height, const uint16_t width, const uint16_t *fb);
+int set_display_window(const uint16_t height, const uint16_t width, uint16_t *fb, const uint16_t fb_len);
 void set_display_fontStyle(const uint8_t textSize, const uint16_t color, const uint8_t *font);
 void set_display_background(const uint16_t color);
 
