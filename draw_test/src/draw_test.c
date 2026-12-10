@@ -40,7 +40,18 @@
 #define RUN_SPI_ERR_LED_HIGH (GPIOA->BSRR = GPIO_BSRR_BS8)
 #define RUN_SPI_ERR_LED_low (GPIOA->BSRR = GPIO_BSRR_BR8)
 
-volatile bool GBL_DISABLE_SPI_DMA = false; //this just lets the mcu know if it is safe to stop the dma transfer
+#define ST7735S_MIDPOINT ((uint16_t)(ST7735_DIM / 2))
+
+typedef enum : uint8_t{
+    DISPLAY_WRITE_FULL, //fill the entire display
+    DISPLAY_WRITE_HALF1, //fill the first half
+    DISPLAY_WRITE_HALF2 //fill the second half
+}Display_TX_State;
+
+volatile Display_TX_State display_state = DISPLAY_WRITE_FULL; 
+volatile uint16_t currBgColor = 0; //the current background color of the display that is written to the frame buffer
+volatile uint16_t pendingBgColor = 0; //the next color to be written to the background
+volatile bool allowDelay = false;
 
 //initiates the pins for the display
 void init_gpioPins(void){
@@ -167,15 +178,70 @@ void init_st7735s(void){
 //the dma interrupt handler
 void DMA1_Channel1_IRQHandler(){
     //this should fire on the TCIE flag
-    if((DMA1->ISR & DMA_ISR_TCIF1) == 0){
-        return; //early return in case the function was called for some other reason
+    const uint32_t isr = DMA1->ISR;
+
+    //allow for the first half of the frame buffer to be written
+    if(isr & DMA_ISR_HTIF1){
+        display_state = DISPLAY_WRITE_HALF1;
+        DMA1->IFCR = DMA_IFCR_CHTIF1;
     }
 
-    //on the transfer complete, let the mcu it is safe to disable the spi-dma transfer
-    GBL_DISABLE_SPI_DMA = true;
+    //allow for the second half to be written
+    if(isr & DMA_ISR_TCIF1){
+        display_state = (display_state == DISPLAY_WRITE_HALF1) ? DISPLAY_WRITE_HALF2 : DISPLAY_WRITE_FULL;
+        DMA1->IFCR = DMA_IFCR_CTCIF1;
+    }
+}
 
-    //clear the tcie flag
-    DMA1->IFCR = DMA_IFCR_CTCIF1;
+/*
+    This function, as the name states, request for the background
+    of the display to be the given function. However, to avoid
+    overwrites if the spi transmission is still undergoing, this
+    function will instead only write to the frame buffer if there
+    is no active spi transmission, the first half has been sent, or
+    the last half was sent
+*/
+void request_display_background(uint16_t color){
+    //skip if the display is already this color
+    if(color == currBgColor){
+        return;
+    }
+
+    //check the state of the display
+    switch(display_state){
+        case DISPLAY_WRITE_FULL: //can write the full frame buffer
+            currBgColor = color;
+            set_display_background(currBgColor);
+            fill_display_background(0, ST7735_DIM);
+            spi_dma_start_transmit(SPI1, DMA1_Channel1);
+            allowDelay = true;
+            break;
+
+        case DISPLAY_WRITE_HALF1:
+            if(pendingBgColor == color){
+                break;
+            }
+
+            pendingBgColor = color; //not the bg color yet
+            set_display_background(pendingBgColor);
+            fill_display_background(0, ST7735S_MIDPOINT);
+            break;
+
+        case DISPLAY_WRITE_HALF2:
+            //don't write the second half if the color request is not the pending color
+            if(color != pendingBgColor){
+                break;
+            }
+
+            currBgColor = pendingBgColor; //finally is the bg color
+            allowDelay = true;
+            set_display_background(currBgColor);
+            fill_display_background(ST7735S_MIDPOINT, ST7735_DIM);
+            break;
+
+        default:
+            return;
+    }
 }
 
 int main(void){
@@ -228,24 +294,27 @@ int main(void){
     //set the display context window and its frame buffer
     set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB, ST7735_DIM); //set up the dimensions of the display
 
-    //currently, the display driver will continuously stream data
-    set_display_background(ST7735_COLOR565(255, 0, 40)); //random color, I want to see what this would look like
+    // //currently, the display driver will continuously stream data
+    // set_display_background(ST7735_COLOR565(255, 0, 40)); //random color, I want to see what this would look like
 
-    dma_transfer_activate(DMA1_Channel1, false, false, true); //just interrupt on the transfer complete
+    dma_transfer_activate(DMA1_Channel1, false, true, true); //interrupt on half or complete transmissions
 
     // set up the dma interrupt
-    NVIC_SetPriority(DMA1_Channel1_IRQn, 1);
+    NVIC_SetPriority(DMA1_Channel1_IRQn, 1); //1 as this is the only interrupt used
     NVIC_EnableIRQ(DMA1_Channel1_IRQn);
 
-    spi_dma_start_transmit(SPI1, DMA1_Channel1);
-
+    // spi_dma_start_transmit(SPI1, DMA1_Channel1);
+    
+    uint16_t bgColors[3] = {ST7735_RED, ST7735_GREEN, ST7735_BLUE};
+    uint16_t colorIdx = 0;
     while(1){
-        //check if it is safe to disable the spi
-        if(GBL_DISABLE_SPI_DMA){
-            GBL_DISABLE_SPI_DMA = false;
-            DMA1_Channel1->CCR &= ~DMA_CCR_EN;
-            spi_dma_close_transmit(SPI1, DMA1_Channel1);
-            RUN_CS_HIGH;
+        //flash between red, green, and blue every 2 seconds
+        request_display_background(bgColors[colorIdx]);
+        
+        if(allowDelay){
+            delay_s(TIM6, 2);
+            allowDelay = false;
+            colorIdx = (colorIdx + 1u) % (sizeof(bgColors) / sizeof(bgColors[0]));
         }
     }
 

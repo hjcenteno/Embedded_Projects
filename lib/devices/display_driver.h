@@ -22,6 +22,7 @@
 int set_display_window(const uint16_t height, const uint16_t width, uint16_t *fb, const uint16_t fb_len);
 void set_display_fontStyle(const uint8_t textSize, const uint16_t color, const uint8_t *font);
 void set_display_background(const uint16_t color);
+void fill_display_background(const uint16_t idx, const uint16_t writeLen);
 
 //drawing functions
 void draw_pixelconst (uint16_t x, const uint16_t y, const uint16_t color); //draw a single pixel at (x, y) with color
