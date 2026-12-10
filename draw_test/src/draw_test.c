@@ -51,6 +51,7 @@ typedef enum : uint8_t{
 volatile Display_TX_State display_state = DISPLAY_WRITE_FULL; 
 volatile uint16_t currBgColor = 0; //the current background color of the display that is written to the frame buffer
 volatile uint16_t pendingBgColor = 0; //the next color to be written to the background
+volatile bool allowDelay = false;
 
 //initiates the pins for the display
 void init_gpioPins(void){
@@ -201,8 +202,8 @@ void DMA1_Channel1_IRQHandler(){
     the last half was sent
 */
 void request_display_background(uint16_t color){
-    //skip if the display is already or will be this color
-    if((color == currBgColor) || (color == pendingBgColor)){
+    //skip if the display is already this color
+    if(color == currBgColor){
         return;
     }
 
@@ -213,18 +214,27 @@ void request_display_background(uint16_t color){
             set_display_background(currBgColor);
             fill_display_background(0, ST7735_DIM);
             spi_dma_start_transmit(SPI1, DMA1_Channel1);
+            allowDelay = true;
             break;
+
         case DISPLAY_WRITE_HALF1:
             pendingBgColor = color; //not the bg color yet
             set_display_background(pendingBgColor);
             fill_display_background(0, ST7735S_MIDPOINT);
             break;
+
         case DISPLAY_WRITE_HALF2:
+            //don't write the second half if the color request is not the pending color
+            if(color != pendingBgColor){
+                break;
+            }
+
             currBgColor = pendingBgColor; //finally is the bg color
+            allowDelay = true;
             set_display_background(currBgColor);
             fill_display_background(ST7735S_MIDPOINT, ST7735_DIM);
-            spi_dma_start_transmit(SPI1, DMA1_Channel1);
             break;
+
         default:
             return;
     }
@@ -294,11 +304,13 @@ int main(void){
     while(1){
         //flash between red, green, and blue every 2 seconds
         request_display_background(ST7735_RED);
-        delay_s(TIM6, 2);
         request_display_background(ST7735_GREEN);
-        delay_s(TIM6, 2);
         request_display_background(ST7735_BLUE);
-        delay_s(TIM6, 2);
+        
+        if(allowDelay){
+            delay_s(TIM6, 2);
+            allowDelay = false;
+        }
     }
 
     return 0;
