@@ -218,6 +218,10 @@ void request_display_background(uint16_t color){
             break;
 
         case DISPLAY_WRITE_HALF1:
+            if(pendingBgColor == color){
+                break;
+            }
+
             pendingBgColor = color; //not the bg color yet
             set_display_background(pendingBgColor);
             fill_display_background(0, ST7735S_MIDPOINT);
@@ -300,16 +304,17 @@ int main(void){
     NVIC_EnableIRQ(DMA1_Channel1_IRQn);
 
     // spi_dma_start_transmit(SPI1, DMA1_Channel1);
-
+    
+    uint16_t bgColors[3] = {ST7735_RED, ST7735_GREEN, ST7735_BLUE};
+    uint16_t colorIdx = 0;
     while(1){
         //flash between red, green, and blue every 2 seconds
-        request_display_background(ST7735_RED);
-        request_display_background(ST7735_GREEN);
-        request_display_background(ST7735_BLUE);
+        request_display_background(bgColors[colorIdx]);
         
         if(allowDelay){
             delay_s(TIM6, 2);
             allowDelay = false;
+            colorIdx = (colorIdx + 1u) % (sizeof(bgColors) / sizeof(bgColors[0]));
         }
     }
 
