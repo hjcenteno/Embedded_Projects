@@ -48,18 +48,33 @@ int set_display_window(const uint16_t height, const uint16_t width, uint16_t *fb
     return 0;
 }
 
-//set the display background color and fill the frame buffer with that color
+//set the display background color
 void set_display_background(const uint16_t color){
     if(!display_defined){
         return; //display has not been defined
     }
 
     Display.bg_color = color;
-    const uint16_t fb_len = Display.fb_len; //take a note of the display's fb len
-    uint16_t *const fb = Display.fb; //the pointer can't be change, but its contents can
+}
 
-    //set eacj pixel to be the color specified
-    for(uint16_t pixel_idx = 0; pixel_idx < fb_len; pixel_idx++){
+/*
+    fills each pixel with the background color after the display is defined. 
+    important to note that for dma transmission, this function will write to 
+    the frame buffer. 
+    
+    The function will write starting from the idx for writeLen times.
+*/
+void fill_display_background(const uint16_t idx, const uint16_t writeLen){
+    //return if the display is not defined, or the write len succeeds the length of the frame buffer
+    if((!display_defined) || (writeLen > Display.fb_len)){
+        return;
+    }
+    
+    uint16_t *const fb = Display.fb; //the pointer can't be change, but its contents can
+    const uint16_t color = Display.bg_color;
+
+    //set each pixel to be the color specified
+    for(uint16_t pixel_idx = idx; pixel_idx < writeLen; pixel_idx++){
         fb[pixel_idx] = color;
     }
 }
