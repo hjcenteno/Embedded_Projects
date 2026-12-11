@@ -78,3 +78,14 @@ void fill_display_background(const uint16_t idx, const uint16_t writeLen){
         fb[pixel_idx] = color;
     }
 }
+
+void draw_pixel(uint16_t x, const uint16_t y, const uint16_t color){
+    //return if the display ain't defined, the x is greater than the max columns, or y is greater than the max rows
+    if((!display_defined) || (x >= Display.MAX_COLUMNS) || (y >= Display.MAX_ROWS)){
+        return;
+    }
+
+    uint16_t *const fb = Display.fb;
+    uint16_t pixelIdx = y * Display.MAX_COLUMNS + x; //going to the exact pixel
+    fb[pixelIdx] = color;
+}

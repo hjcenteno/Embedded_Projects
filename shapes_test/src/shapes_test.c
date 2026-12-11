@@ -227,8 +227,31 @@ int main(void){
     //set the display context window and its frame buffer
     set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB, ST7735_DIM); //set up the dimensions of the display
 
-    set_display_background(ST7735_COLOR565(60, 70, 40)); //random color, I want to see what this would look like
+    set_display_background(ST7735_WHITE); //random color, I want to see what this would look like
     fill_display_background(0, ST7735_DIM);
+
+    //draw a bunch a shapes to the screen
+    draw_pixel(0, 0, ST7735_RED);
+    draw_pixel(0, 1, ST7735_RED);
+    draw_pixel(1, 0, ST7735_RED);
+    draw_pixel(1, 1, ST7735_RED);
+
+    draw_pixel(ST7735_WIDTH - 1, 0, ST7735_BLUE);
+    draw_pixel(ST7735_WIDTH - 1, 1, ST7735_BLUE);
+    draw_pixel(ST7735_WIDTH - 2, 0, ST7735_BLUE);
+    draw_pixel(ST7735_WIDTH - 2, 1, ST7735_BLUE);
+
+    
+    draw_pixel(0, ST7735_HEIGHT - 1, ST7735_COLOR565(20, 170, 100));
+    draw_pixel(0,  ST7735_HEIGHT - 2, ST7735_COLOR565(20, 170, 100));
+    draw_pixel(1, ST7735_HEIGHT - 1, ST7735_COLOR565(20, 170, 100));
+    draw_pixel(1,  ST7735_HEIGHT - 2, ST7735_COLOR565(20, 170, 100));
+
+    draw_pixel(ST7735_WIDTH - 1, ST7735_HEIGHT - 1, ST7735_COLOR565(200, 57, 232));
+    draw_pixel(ST7735_WIDTH - 1, ST7735_HEIGHT - 2, ST7735_COLOR565(200, 57, 232));
+    draw_pixel(ST7735_WIDTH - 2, ST7735_HEIGHT - 1, ST7735_COLOR565(200, 57, 232));
+    draw_pixel(ST7735_WIDTH - 2, ST7735_HEIGHT - 2, ST7735_COLOR565(200, 57, 232));
+
 
     dma_transfer_activate(DMA1_Channel1, false, false, true); //just interrupt on the transfer complete
 
