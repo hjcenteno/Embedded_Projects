@@ -105,10 +105,15 @@ void draw_rectangle(uint16_t x, const uint16_t y, const uint16_t length, const u
         return;
     }
 
+    //get a note of the display buffer
+    uint16_t *const fb = Display.fb;
+    const uint16_t MAX_COLS = Display.MAX_COLUMNS;
+
     //draws row by row
-    for(uint16_t row = x; row < (width + x); row++){
-        for(uint16_t col = y; col < (length + y); col++){
-            draw_pixel(row, col, color);
+    for(uint16_t row = y; row < (width + y); row++){
+        for(uint16_t col = x; col < (length + x); col++){
+            uint16_t pixelIdx = row * MAX_COLS + col;
+            fb[pixelIdx] = color;
         }
     }
 }
