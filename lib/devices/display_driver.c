@@ -145,10 +145,10 @@ void draw_circle(int16_t x, const int16_t y, const int16_t radius, const uint16_
             }
 
             //the pixels to be drawn in each quadrant of the circle
-            int16_t right = ((y + row) * MAX_COLS) + (x + col);
-            int16_t left = ((y + row) * MAX_COLS) + (x - col);
-            int16_t up = ((y - row) * MAX_COLS) + (x + col);
-            int16_t down = ((y - row) * MAX_COLS) + (x - col);
+            uint16_t right = (uint16_t)(((y + row) * MAX_COLS) + (x + col));
+            uint16_t left = (uint16_t)(((y + row) * MAX_COLS) + (x - col));
+            uint16_t up = (uint16_t)(((y - row) * MAX_COLS) + (x + col));
+            uint16_t down = (uint16_t)(((y - row) * MAX_COLS) + (x - col));
 
             //check the indeces to ensure it is in range before writing in the buffer
             if((((uint16_t)(y + row) < MAX_ROWS)) && ((uint16_t)(x + col) < MAX_COLS)){
