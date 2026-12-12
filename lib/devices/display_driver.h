@@ -26,9 +26,6 @@ void fill_display_background(const uint16_t idx, const uint16_t writeLen);
 
 //drawing functions
 void draw_pixel(uint16_t x, const uint16_t y, const uint16_t color); //draw a single pixel at (x, y) with color
-void draw_rect(
-    const uint16_t x, const uint16_t y, 
-    const uint16_t rectWidth, const uint16_t rectHeight, const uint16_t color
-);
+void draw_rectangle(uint16_t x, const uint16_t y, const uint16_t length, const uint16_t width, const uint16_t color);
 
 #endif

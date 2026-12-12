@@ -14,8 +14,8 @@
 // } FontStyle;
 
 static struct{
-    uint16_t MAX_ROWS;
-    uint16_t MAX_COLUMNS;
+    uint16_t MAX_ROWS; //y axis
+    uint16_t MAX_COLUMNS; //x axis
     uint16_t *fb;
     uint16_t fb_len;
     uint16_t bg_color;
@@ -24,7 +24,10 @@ static struct{
 //global flag to state the the display has been defined
 static bool display_defined = false;
 
-//this will set the window's max rows and columns and the frame buffer it should write to 
+/*
+    this will set the window's max rows and columns and the frame buffer it should write to.
+    The height becomes the Y axis and width becomes the x axis, this is relative to the orientation of the display
+*/
 int set_display_window(const uint16_t height, const uint16_t width, uint16_t *fb, const uint16_t fb_len){
     /*
         fail if there is no frame buffer, height or width are 0, and 
@@ -79,6 +82,7 @@ void fill_display_background(const uint16_t idx, const uint16_t writeLen){
     }
 }
 
+//draws a single pixel at the x and y coordinate with the given color
 void draw_pixel(uint16_t x, const uint16_t y, const uint16_t color){
     //return if the display ain't defined, the x is greater than the max columns, or y is greater than the max rows
     if((!display_defined) || (x >= Display.MAX_COLUMNS) || (y >= Display.MAX_ROWS)){
@@ -88,4 +92,23 @@ void draw_pixel(uint16_t x, const uint16_t y, const uint16_t color){
     uint16_t *const fb = Display.fb;
     uint16_t pixelIdx = y * Display.MAX_COLUMNS + x; //going to the exact pixel
     fb[pixelIdx] = color;
+}
+
+/*
+    This functions will draw a rectangle from x and y as the top left corner.
+    -length is how long the rectangle will be in the x axis
+    -width is how long the rectangle will be in the y axis
+*/
+void draw_rectangle(uint16_t x, const uint16_t y, const uint16_t length, const uint16_t width, const uint16_t color){
+    //return if the display ain't defined, or if the function won't be able to draw the rectangle
+    if((!display_defined) || (x > (Display.MAX_COLUMNS - length) || (y > (Display.MAX_ROWS - width)))){
+        return;
+    }
+
+    //draws row by row
+    for(uint16_t row = x; row < (width + x); row++){
+        for(uint16_t col = y; col < (length + y); col++){
+            draw_pixel(row, col, color);
+        }
+    }
 }
