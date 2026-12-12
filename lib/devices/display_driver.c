@@ -133,14 +133,14 @@ void draw_circle(int16_t x, const int16_t y, const int16_t radius, const uint16_
     //get a note of the display's variables
     uint16_t *const fb = Display.fb;
     const uint16_t MAX_COLS = Display.MAX_COLUMNS;
-    // const uint16_t MAX_ROWS = Display.MAX_ROWS;
+    const uint16_t MAX_ROWS = Display.MAX_ROWS;
     
     //using the algorithm by sjmulder, we just need to write 1/4 of the circle
     //then mirror it for the other quadrants
     for(int16_t row = 0; row < radius; row++){
         for(int16_t col = 0; col < radius; col++){
             //drawing until we hit the edge of the circle
-            if(((row * row) + (col * col)) > radius){
+            if(((row * row) + (col * col)) > (radius * radius)){
                 break;
             }
 
@@ -150,11 +150,22 @@ void draw_circle(int16_t x, const int16_t y, const int16_t radius, const uint16_
             int16_t up = ((y - row) * MAX_COLS) + (x + col);
             int16_t down = ((y - row) * MAX_COLS) + (x - col);
 
-            //reinterpret the indeces as uint16 to avoid accessing a negative index of the fb
-            fb[(uint16_t)right] = color;
-            fb[(uint16_t)left] = color;
-            fb[(uint16_t)up] = color;
-            fb[(uint16_t)down] = color;
+            //check the indeces to ensure it is in range before writing in the buffer
+            if((((uint16_t)(y + row) < MAX_ROWS)) && ((uint16_t)(x + col) < MAX_COLS)){
+                fb[right] = color;
+            }
+
+            if((((uint16_t)(y + row) < MAX_ROWS)) && ((uint16_t)(x - col) < MAX_COLS)){
+                fb[left] = color;
+            }
+            
+            if((((uint16_t)(y - row) < MAX_ROWS)) && ((uint16_t)(x + col) < MAX_COLS)){
+                fb[up] = color;
+            }
+
+            if((((uint16_t)(y - row) < MAX_ROWS)) && ((uint16_t)(x - col) < MAX_COLS)){
+                fb[down] = color;
+            }
         }
     }
 }
