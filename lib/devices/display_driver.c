@@ -117,3 +117,44 @@ void draw_rectangle(uint16_t x, const uint16_t y, const uint16_t length, const u
         }
     }
 }
+
+/*
+    Draws a circle with its center at x, y with the given radius.
+    algorithm stems from https://dev.to/sjmulder/circle-drawing-algorithm-in-c-4057
+    with modification for my use case. Unlike the other draws, I will allow for partial 
+    drawing since it uses a condition to draw the pixel anyways.
+*/
+void draw_circle(int16_t x, const int16_t y, const int16_t radius, const uint16_t color){
+    //return if the display aint true, and the center does not lie within the display
+    if((!display_defined) || (x >= Display.MAX_COLUMNS) || (y >= Display.MAX_ROWS)){
+        return;
+    }
+
+    //get a note of the display's variables
+    uint16_t *const fb = Display.fb;
+    const uint16_t MAX_COLS = Display.MAX_COLUMNS;
+    // const uint16_t MAX_ROWS = Display.MAX_ROWS;
+    
+    //using the algorithm by sjmulder, we just need to write 1/4 of the circle
+    //then mirror it for the other quadrants
+    for(int16_t row = 0; row < radius; row++){
+        for(int16_t col = 0; col < radius; col++){
+            //drawing until we hit the edge of the circle
+            if(((row * row) + (col * col)) > radius){
+                break;
+            }
+
+            //the pixels to be drawn in each quadrant of the circle
+            int16_t right = ((y + row) * MAX_COLS) + (x + col);
+            int16_t left = ((y + row) * MAX_COLS) + (x - col);
+            int16_t up = ((y - row) * MAX_COLS) + (x + col);
+            int16_t down = ((y - row) * MAX_COLS) + (x - col);
+
+            //reinterpret the indeces as uint16 to avoid accessing a negative index of the fb
+            fb[(uint16_t)right] = color;
+            fb[(uint16_t)left] = color;
+            fb[(uint16_t)up] = color;
+            fb[(uint16_t)down] = color;
+        }
+    }
+}
