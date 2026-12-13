@@ -187,8 +187,6 @@ void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color
     //since this private, no need to check the display is defined since those cases are handled by the caller
     int32_t dx = x2 - x1; //made signed to handle positive or negative slopes between 0 and -1
     int32_t dy = y2 - y1; //find the point closest to the top
-    int32_t startY = MIN(y1, y2); //get the corresponding x coordinate
-    int32_t startX = (startY == y1) ? x1 : x2;
     int32_t yi = 1;
 
     if(dy < 0){
@@ -197,18 +195,17 @@ void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color
     }
 
     int32_t discriminator = (2 * dy) - dx;
-    int32_t endX = (startX == x1) ? x2 :x1;
 
     //get the display variables
     uint16_t *const fb = Display.fb;
     const uint16_t MAX_COLS = Display.MAX_COLUMNS;
 
-    for(int32_t pixelX = startX; pixelX <= endX; pixelX++){
-        uint16_t pixelIdx = (uint16_t)(startY * MAX_COLS + pixelX);
+    for(int32_t pixelX = x1; pixelX <= x2; pixelX++){
+        uint16_t pixelIdx = (uint16_t)(y1 * MAX_COLS + pixelX);
         fb[pixelIdx] = (uint16_t)color;
 
         if(discriminator > 0){
-            startY += yi;
+            y1 += yi;
             discriminator += (2 * (dy - dx));
         }else{
             discriminator += (2 * dy);
@@ -219,8 +216,6 @@ void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color
 void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
     int32_t dx = x2 - x1; //made signed to handle steep positive or negative slopes
     int32_t dy = y2 - y1;
-    int32_t startY = MIN(y1, y2);
-    int32_t startX = (startY == y1) ? x1 : x2; 
     int32_t xi = 1;
 
     //swap the x and y axis for the steep slopes
@@ -230,18 +225,17 @@ void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t colo
     }
 
     int32_t discriminator = (2 * dx) - dy;
-    int32_t endY = MAX(y1, y2);
 
     //get the display variables
     uint16_t *const fb = Display.fb;
     const uint16_t MAX_COLS = Display.MAX_COLUMNS;
 
-    for(int32_t pixelY = startY; pixelY <= endY; pixelY++){
-        uint16_t pixelIdx = (uint16_t)(pixelY * MAX_COLS + startX);
+    for(int32_t pixelY = y1; pixelY <= y2; pixelY++){
+        uint16_t pixelIdx = (uint16_t)(pixelY * MAX_COLS + x1);
         fb[pixelIdx] = (uint16_t)color;
         
         if(discriminator > 0){
-            startX += xi;
+            x1 += xi;
             discriminator += (2 * (dx - dy));
         }else{
             discriminator += (2 * dx);

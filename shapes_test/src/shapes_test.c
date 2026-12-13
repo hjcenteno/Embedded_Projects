@@ -265,6 +265,9 @@ int main(void){
     draw_line(50, 0, 30, 6, ST7735_COLOR565(255, 123, 53));
     draw_line(ST7735_WIDTH -1, 0, 0, ST7735_HEIGHT - 1, ST7735_BLACK);
     draw_line(ST7735_WIDTH -1, 0, 0, ST7735_HEIGHT, ST7735_RED);
+    draw_line(30, 15, 35, 50, ST7735_COLOR565(87, 200, 122));
+    draw_line(35, 50, 70, 32, ST7735_COLOR565(87, 200, 122));
+    draw_line(30, 15, 70, 32, ST7735_COLOR565(122, 200, 122));
 
     dma_transfer_activate(DMA1_Channel1, false, false, true); //just interrupt on the transfer complete
 
