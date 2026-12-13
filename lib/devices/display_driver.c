@@ -182,6 +182,61 @@ void draw_triangle(){
     }
 }
 
+//private helper functions for Bresenham's line algorithm
+void draw_lineLow(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t color){
+    //since this private, no need to check the display is defined since those cases are handled by the caller
+    int16_t dx = x2 - x1; //made signed to handle positive or negative slopes between 0 and -1
+    int16_t dy = y2 - y1; //find the point closest to the top
+    int16_t startY = MIN(y1, y2); //get the corresponding x coordinate
+    int16_t startX = (startY == y1) ? x1 : x2;
+    int16_t yi = 1;
+
+    if(dy < 0){
+        yi = -1;
+        dy = -dy;
+    }
+
+    int16_t discriminator = (2 * dy) - dx;
+    int16_t endX = (startX == x1) ? x2 :x1;
+    for(int16_t pixelX = startX; pixelX <= endX; pixelX++){
+        draw_pixel(pixelX, startY, color);
+        
+        if(discriminator > 0){
+            startY += yi;
+            discriminator += (2 * (dy - dx));
+        }else{
+            discriminator += (2 * dy);
+        }
+    }
+}
+
+void draw_linehigh(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t color){
+    int16_t dx = x2 - x1; //made signed to handle steep positive or negative slopes
+    int16_t dy = y2 - y1;
+    int16_t startY = MIN(y1, y2);
+    int16_t startX = (startY == y1) ? x1 : x2; 
+    int16_t xi = 1;
+
+    //swap the x and y axis for the steep slopes
+    if(dx < 0){
+        xi = -1;
+        dx = -dx;
+    }
+
+    int16_t discriminator = (2 * dx) - dy;
+    int16_t endY = MAX(y1, y2);
+    for(int16_t pixelY = startY; pixelY <= endY; pixelY++){
+        draw_pixel(startX, pixelY, color);
+        
+        if(discriminator > 0){
+            startX += xi;
+            discriminator += (2 * (dx - dy));
+        }else{
+            discriminator += (2 * dx);
+        }
+    }
+}
+
 /*
     Draws a line between the two specified points with the specified color.
     The points must lie within the bounds of the display.
@@ -206,22 +261,38 @@ void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t colo
     //set up the variables from the algorithm
     uint16_t dx = (uint16_t)abs(x2 - x1); //casting between uint and int is a known behavior
     uint16_t dy = (uint16_t)abs(y2 - y1);
-    uint16_t discriminator = 2 * dy - dx;
-    //the point closet to (0, 0) will be the point where the line starts to draw from
-    uint16_t startX = MIN(x1, x2);
-    uint16_t startY = MIN(y1, y2);
 
-    uint16_t lengthX = startX + dx; //from x0 to x1 in the algorithm
-    //draw the pixel at the x coordinate of the line applying the slope for each point in the line
-    for(uint16_t pixelX = startX; pixelX < lengthX; pixelX++){
-        draw_pixel(pixelX, startY, color);
-
-        if(discriminator > 0){
-            startY++;
-            discriminator += (2 * (dy - dx));
+    //follow the algorithm for plotLine in the wiki
+    if(dy < dx){
+        if(x1 > x2){
+            draw_lineLow(x2, y2, x1, y1, color);
+        }else{
+            draw_lineLow(x1, y1, x2, y2, color);
         }
-        else{
-            discriminator += (2 * dy);
+    }else{
+        if(y1 > y2){
+            draw_linehigh(x2, y2, x1, y1, color);            
+        }else{
+            draw_linehigh(x1, y1, x2, y2, color);                
         }
     }
+
+    // uint16_t discriminator = 2 * dy - dx;
+    // //the point closet to (0, 0) will be the point where the line starts to draw from
+    // uint16_t startX = MIN(x1, x2);
+    // uint16_t startY = MIN(y1, y2);
+
+    // uint16_t lengthX = startX + dx; //from x0 to x1 in the algorithm
+    // //draw the pixel at the x coordinate of the line applying the slope for each point in the line
+    // for(uint16_t pixelX = startX; pixelX < lengthX; pixelX++){
+    //     draw_pixel(pixelX, startY, color);
+
+    //     if(discriminator > 0){
+    //         startY++;
+    //         discriminator += (2 * (dy - dx));
+    //     }
+    //     else{
+    //         discriminator += (2 * dy);
+    //     }
+    // }
 }
