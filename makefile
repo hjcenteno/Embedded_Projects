@@ -21,6 +21,7 @@ CFLAGS   := $(MCU) -Wall -Wextra -g3 -gdwarf-4 -Og -std=gnu2x -DSTM32G474xx \
             -ffunction-sections -fdata-sections \
             -fno-math-errno \
             -Wdouble-promotion \
+			-Wconversion -Warith-conversion \
             -I$(HDR_DIR) \
             -I$(LIB_DIR) \
             -I$(CMSIS_CORE)/CMSIS/Core/Include \

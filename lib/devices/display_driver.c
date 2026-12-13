@@ -92,7 +92,7 @@ void draw_pixel(uint16_t x, const uint16_t y, const uint16_t color){
     }
 
     uint16_t *const fb = Display.fb;
-    uint16_t pixelIdx = y * Display.MAX_COLUMNS + x; //going to the exact pixel
+    uint16_t pixelIdx = (uint16_t)(y * Display.MAX_COLUMNS + x); //going to the exact pixel
     fb[pixelIdx] = color;
 }
 
@@ -114,7 +114,7 @@ void draw_rectangle(uint16_t x, const uint16_t y, const uint16_t length, const u
     //draws row by row
     for(uint16_t row = y; row < (width + y); row++){
         for(uint16_t col = x; col < (length + x); col++){
-            uint16_t pixelIdx = row * MAX_COLS + col;
+            uint16_t pixelIdx = (uint16_t)(row * MAX_COLS + col);
             fb[pixelIdx] = color;
         }
     }
@@ -183,29 +183,29 @@ void draw_triangle(){
 }
 
 //private helper functions for Bresenham's line algorithm
-void draw_lineLow(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t color){
+void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
     //since this private, no need to check the display is defined since those cases are handled by the caller
-    int16_t dx = x2 - x1; //made signed to handle positive or negative slopes between 0 and -1
-    int16_t dy = y2 - y1; //find the point closest to the top
-    int16_t startY = MIN(y1, y2); //get the corresponding x coordinate
-    int16_t startX = (startY == y1) ? x1 : x2;
-    int16_t yi = 1;
+    int32_t dx = x2 - x1; //made signed to handle positive or negative slopes between 0 and -1
+    int32_t dy = y2 - y1; //find the point closest to the top
+    int32_t startY = MIN(y1, y2); //get the corresponding x coordinate
+    int32_t startX = (startY == y1) ? x1 : x2;
+    int32_t yi = 1;
 
     if(dy < 0){
         yi = -1;
         dy = -dy;
     }
 
-    int16_t discriminator = (2 * dy) - dx;
-    int16_t endX = (startX == x1) ? x2 :x1;
+    int32_t discriminator = (2 * dy) - dx;
+    int32_t endX = (startX == x1) ? x2 :x1;
 
     //get the display variables
     uint16_t *const fb = Display.fb;
     const uint16_t MAX_COLS = Display.MAX_COLUMNS;
 
-    for(int16_t pixelX = startX; pixelX <= endX; pixelX++){
-        uint16_t pixelIdx = startY * MAX_COLS + pixelX;
-        fb[pixelIdx] = color;
+    for(int32_t pixelX = startX; pixelX <= endX; pixelX++){
+        uint16_t pixelIdx = (uint16_t)(startY * MAX_COLS + pixelX);
+        fb[pixelIdx] = (uint16_t)color;
 
         if(discriminator > 0){
             startY += yi;
@@ -216,12 +216,12 @@ void draw_lineLow(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t color
     }
 }
 
-void draw_linehigh(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t color){
-    int16_t dx = x2 - x1; //made signed to handle steep positive or negative slopes
-    int16_t dy = y2 - y1;
-    int16_t startY = MIN(y1, y2);
-    int16_t startX = (startY == y1) ? x1 : x2; 
-    int16_t xi = 1;
+void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
+    int32_t dx = x2 - x1; //made signed to handle steep positive or negative slopes
+    int32_t dy = y2 - y1;
+    int32_t startY = MIN(y1, y2);
+    int32_t startX = (startY == y1) ? x1 : x2; 
+    int32_t xi = 1;
 
     //swap the x and y axis for the steep slopes
     if(dx < 0){
@@ -229,16 +229,16 @@ void draw_linehigh(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t colo
         dx = -dx;
     }
 
-    int16_t discriminator = (2 * dx) - dy;
-    int16_t endY = MAX(y1, y2);
+    int32_t discriminator = (2 * dx) - dy;
+    int32_t endY = MAX(y1, y2);
 
     //get the display variables
     uint16_t *const fb = Display.fb;
     const uint16_t MAX_COLS = Display.MAX_COLUMNS;
 
-    for(int16_t pixelY = startY; pixelY <= endY; pixelY++){
-        uint16_t pixelIdx = pixelY * MAX_COLS + startX;
-        fb[pixelIdx] = color;
+    for(int32_t pixelY = startY; pixelY <= endY; pixelY++){
+        uint16_t pixelIdx = (uint16_t)(pixelY * MAX_COLS + startX);
+        fb[pixelIdx] = (uint16_t)color;
         
         if(discriminator > 0){
             startX += xi;
