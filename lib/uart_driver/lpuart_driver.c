@@ -66,7 +66,7 @@ int init_lpuart(void){
     LPUART1->CR1 |= (USART_CR1_UE | USART_CR1_TE); //send the first transmission as well to test if the LPUART is configured
     while((LPUART1->ISR & USART_ISR_TEACK) == 0){}; //wait until the acknowledgement bit is 1
 
-    LPUART1->TDR = ~start_byte; //send anything
+    LPUART1->TDR = (uint8_t)~start_byte; //send anything
     while((LPUART1->ISR & USART_ISR_TC) == 0){} //wait until tc is set to 1 to indicate the end of the transmission
     
     return 0;
