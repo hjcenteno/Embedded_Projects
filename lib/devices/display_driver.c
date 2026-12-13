@@ -4,6 +4,8 @@
 */
 
 #include "display_driver.h"
+#include "common_includes/common_includes.h"
+#include <math.h>
 
 #define MIN_CHAR_HEIGHT (9u) //minimum test size I plan to support
 
@@ -166,6 +168,60 @@ void draw_circle(int16_t x, const int16_t y, const int16_t radius, const uint16_
             if((((uint16_t)(y - row) < MAX_ROWS)) && ((uint16_t)(x - col) < MAX_COLS)){
                 fb[down] = color;
             }
+        }
+    }
+}
+
+/*
+    Draws a triangle between the three points specified filled with the color.
+    This again will be allow for cutoff for the triangle similar to the circle
+*/
+void draw_triangle(){
+    if(!display_defined){
+        return;
+    }
+}
+
+/*
+    Draws a line between the two specified points with the specified color.
+    The points must lie within the bounds of the display.
+    The algorithm used for drawing the line comes from  Bresenham's line algorithm
+    as I wish to avoid using floating point arithmetic
+    *https://en.wikipedia.org/wiki/Bresenham's_line_algorithm
+*/
+void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t color){
+    //return if the display aint defined or if any point is outside the display's bound
+    if(
+        (!display_defined) ||
+        (x1 > Display.MAX_COLUMNS) || (x2 > Display.MAX_COLUMNS) ||
+        (y1 > Display.MAX_ROWS) || (y2 > Display.MAX_ROWS)
+    ){
+        return;
+    }
+
+    //get a note of the display
+    // uint16_t *const fb = Display.fb;
+    // const uint16_t MAX_COLS = Display.MAX_COLUMNS;
+
+    //set up the variables from the algorithm
+    uint16_t dx = (uint16_t)abs(x2 - x1); //casting between uint and int is a known behavior
+    uint16_t dy = (uint16_t)abs(y2 - y1);
+    uint16_t discriminator = 2 * dy - dx;
+    //the point closet to (0, 0) will be the point where the line starts to draw from
+    uint16_t startX = MIN(x1, x2);
+    uint16_t startY = MIN(y1, y2);
+
+    uint16_t lengthX = startX + dx; //from x0 to x1 in the algorithm
+    //draw the pixel at the x coordinate of the line applying the slope for each point in the line
+    for(uint16_t pixelX = startX; pixelX < lengthX; pixelX++){
+        draw_pixel(pixelX, startY, color);
+
+        if(discriminator > 0){
+            startY++;
+            discriminator += (2 * (dy - dx));
+        }
+        else{
+            discriminator += (2 * dy);
         }
     }
 }
