@@ -198,9 +198,15 @@ void draw_lineLow(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t color
 
     int16_t discriminator = (2 * dy) - dx;
     int16_t endX = (startX == x1) ? x2 :x1;
+
+    //get the display variables
+    uint16_t *const fb = Display.fb;
+    const uint16_t MAX_COLS = Display.MAX_COLUMNS;
+
     for(int16_t pixelX = startX; pixelX <= endX; pixelX++){
-        draw_pixel(pixelX, startY, color);
-        
+        uint16_t pixelIdx = startY * MAX_COLS + pixelX;
+        fb[pixelIdx] = color;
+
         if(discriminator > 0){
             startY += yi;
             discriminator += (2 * (dy - dx));
@@ -225,8 +231,14 @@ void draw_linehigh(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t colo
 
     int16_t discriminator = (2 * dx) - dy;
     int16_t endY = MAX(y1, y2);
+
+    //get the display variables
+    uint16_t *const fb = Display.fb;
+    const uint16_t MAX_COLS = Display.MAX_COLUMNS;
+
     for(int16_t pixelY = startY; pixelY <= endY; pixelY++){
-        draw_pixel(startX, pixelY, color);
+        uint16_t pixelIdx = pixelY * MAX_COLS + startX;
+        fb[pixelIdx] = color;
         
         if(discriminator > 0){
             startX += xi;
@@ -248,8 +260,8 @@ void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t colo
     //return if the display aint defined or if any point is outside the display's bound
     if(
         (!display_defined) ||
-        (x1 > Display.MAX_COLUMNS) || (x2 > Display.MAX_COLUMNS) ||
-        (y1 > Display.MAX_ROWS) || (y2 > Display.MAX_ROWS)
+        (x1 >= Display.MAX_COLUMNS) || (x2 >= Display.MAX_COLUMNS) ||
+        (y1 >= Display.MAX_ROWS) || (y2 >= Display.MAX_ROWS)
     ){
         return;
     }
@@ -276,23 +288,4 @@ void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t colo
             draw_linehigh(x1, y1, x2, y2, color);                
         }
     }
-
-    // uint16_t discriminator = 2 * dy - dx;
-    // //the point closet to (0, 0) will be the point where the line starts to draw from
-    // uint16_t startX = MIN(x1, x2);
-    // uint16_t startY = MIN(y1, y2);
-
-    // uint16_t lengthX = startX + dx; //from x0 to x1 in the algorithm
-    // //draw the pixel at the x coordinate of the line applying the slope for each point in the line
-    // for(uint16_t pixelX = startX; pixelX < lengthX; pixelX++){
-    //     draw_pixel(pixelX, startY, color);
-
-    //     if(discriminator > 0){
-    //         startY++;
-    //         discriminator += (2 * (dy - dx));
-    //     }
-    //     else{
-    //         discriminator += (2 * dy);
-    //     }
-    // }
 }
