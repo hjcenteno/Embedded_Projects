@@ -85,7 +85,7 @@ void fill_display_background(const uint16_t idx, const uint16_t writeLen){
 }
 
 //draws a single pixel at the x and y coordinate with the given color
-void draw_pixel(uint16_t x, const uint16_t y, const uint16_t color){
+void draw_pixel(const uint16_t x, const uint16_t y, const uint16_t color){
     //return if the display ain't defined, the x is greater than the max columns, or y is greater than the max rows
     if((!display_defined) || (x >= Display.MAX_COLUMNS) || (y >= Display.MAX_ROWS)){
         return;
@@ -101,7 +101,7 @@ void draw_pixel(uint16_t x, const uint16_t y, const uint16_t color){
     -length is how long the rectangle will be in the x axis
     -width is how long the rectangle will be in the y axis
 */
-void draw_rectangle(uint16_t x, const uint16_t y, const uint16_t length, const uint16_t width, const uint16_t color){
+void draw_rectangle(const uint16_t x, const uint16_t y, const uint16_t length, const uint16_t width, const uint16_t color){
     //return if the display ain't defined, or if the function won't be able to draw the rectangle
     if((!display_defined) || (x > (Display.MAX_COLUMNS - length) || (y > (Display.MAX_ROWS - width)))){
         return;
@@ -126,7 +126,7 @@ void draw_rectangle(uint16_t x, const uint16_t y, const uint16_t length, const u
     with modification for my use case. Unlike the other draws, I will allow for partial 
     drawing since it uses a condition to draw the pixel anyways.
 */
-void draw_circle(int16_t x, const int16_t y, const int16_t radius, const uint16_t color){
+void draw_circle(const int16_t x, const int16_t y, const int16_t radius, const uint16_t color){
     //return if the display aint true, and the center does not lie within the display
     if((!display_defined) || (x >= Display.MAX_COLUMNS) || (y >= Display.MAX_ROWS)){
         return;
@@ -176,7 +176,11 @@ void draw_circle(int16_t x, const int16_t y, const int16_t radius, const uint16_
     Draws a triangle between the three points specified filled with the color.
     This again will be allow for cutoff for the triangle similar to the circle
 */
-void draw_triangle(){
+void draw_triangle(
+    const int16_t x1, const int16_t y1,
+    const int16_t x2, const int16_t y2,
+    const int16_t x3, const int16_t y3, const uint16_t color
+){
     if(!display_defined){
         return;
     }
@@ -250,7 +254,7 @@ void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t colo
     as I wish to avoid using floating point arithmetic
     *https://en.wikipedia.org/wiki/Bresenham's_line_algorithm
 */
-void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t color){
+void draw_line(const uint16_t x1, const uint16_t y1, const uint16_t x2, const uint16_t y2, const uint16_t color){
     //return if the display aint defined or if any point is outside the display's bound
     if(
         (!display_defined) ||
