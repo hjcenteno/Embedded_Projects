@@ -103,7 +103,7 @@ void init_gpioPins(void){
     This is repeated for the whole table.
 */
 void init_st7735s(void){
-    uint16_t delayAmt = 0;
+    uint32_t delayAmt = 0;
     ST7735_CMD_STATE currState = READING_CMD;
     uint8_t argc = 0;
 
@@ -141,11 +141,11 @@ void init_st7735s(void){
                 }
                 continue;
             case READING_DELAY1:
-                delayAmt += (uint16_t)spi_tx_buf;
+                delayAmt += spi_tx_buf;
                 currState = READING_DELAY2;
                 continue;
             case READING_DELAY2:
-                delayAmt += (uint16_t)spi_tx_buf;
+                delayAmt += spi_tx_buf;
                 delay_ms(TIM6, (uint32_t)delayAmt); //delay the amount read
                 delayAmt = 0; //reset the delay amount after the delay
                 currState = READING_CMD;
