@@ -21,4 +21,6 @@
 #define GET_PIN_POS(bitMask, pinMask, pos) (((bitMask) & (pinMask)) >> (pos))
 #define GET_PIN_BIT(bitMask, pinMask, pos) (1u << GET_PIN_POS((bitMask), (pinMask), (pos)))
 
+void swap(void *a, void *b);
+
 #endif
