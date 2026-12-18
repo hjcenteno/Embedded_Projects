@@ -294,18 +294,18 @@ void draw_triangle(
 
     //sort the points by the y coordinates to ensure that y1 <= y2 <= y3
     if(y1 > y2){
-        swap(&y1, &y2);
-        swap(&x1, &x2);
+        SWAP_LIGHT(y1, y2);
+        SWAP_LIGHT(x1, x2);
     }
 
     if(y2 > y3){
-        swap(&y2, &y3);
-        swap(&x2, &x3);
+        SWAP_LIGHT(y2, y3);
+        SWAP_LIGHT(x2, x3);
     }
 
     if(y1 > y2){
-        swap(&y1, &y2);
-        swap(&x1, &x2);
+        SWAP_LIGHT(y1, y2);
+        SWAP_LIGHT(x1, x2);
     }
 
     if(y1 == y3){ //not a triangle
