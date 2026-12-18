@@ -279,9 +279,9 @@ void draw_line(const uint16_t x1, const uint16_t y1, const uint16_t x2, const ui
     This again will be allow for cutoff for the triangle similar to the circle
 */
 void draw_triangle(
-    const int16_t x1, const int16_t y1,
-    const int16_t x2, const int16_t y2,
-    const int16_t x3, const int16_t y3, const uint16_t color
+    int16_t x1, int16_t y1,
+    int16_t x2, int16_t y2,
+    int16_t x3, int16_t y3, const uint16_t color
 ){
     //return if display ain't defined or if any points lie outside the bounds of the display
     if(
@@ -294,18 +294,18 @@ void draw_triangle(
 
     //sort the points by the y coordinates to ensure that y1 <= y2 <= y3
     if(y1 > y2){
-        swap(y1, y2);
-        swap(x1, x2);
+        swap(&y1, &y2);
+        swap(&x1, &x2);
     }
 
     if(y2 > y3){
-        swap(y2, y3);
-        swap(x2, x3);
+        swap(&y2, &y3);
+        swap(&x2, &x3);
     }
 
-    if(y1 > y3){
-        swap(y1, y3);
-        swap(x1, x3);
+    if(y1 > y2){
+        swap(&y1, &y2);
+        swap(&x1, &x2);
     }
 
     if(y1 == y3){ //not a triangle
@@ -355,11 +355,8 @@ void draw_triangle(
 
     //the x that lies on the edges of the triangle
     int32_t x12 = x1;
-    int32_t y12 = y1;
     int32_t x13 = x1;
-    int32_t y13 = y1;
     int32_t x23 = x2;
-    int32_t y23 = y2;
 
     //draw horizontal lines between for the top half
     for(int32_t i = y1; i <= y2; i++){

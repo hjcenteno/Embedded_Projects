@@ -270,6 +270,10 @@ int main(void){
     draw_line(30, 15, 70, 32, ST7735_COLOR565(122, 200, 122));
     draw_circle(100, 100, 23, ST7735_COLOR565(176, 76, 91));
 
+    draw_triangle(5, 5, 15, 3, 40,40, ST7735_RED);
+    draw_triangle(20, 5, 75, 3, 40,40, ST7735_RED);
+    draw_triangle(56, 43, 23, 76, 100, 25, ST7735_GREEN);
+    
     dma_transfer_activate(DMA1_Channel1, false, false, true); //just interrupt on the transfer complete
 
     //set up the dma interrupt

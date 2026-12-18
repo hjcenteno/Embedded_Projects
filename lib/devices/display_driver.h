@@ -30,9 +30,9 @@ void draw_rectangle(const uint16_t x, const uint16_t y, const uint16_t length, c
 void draw_circle(const int16_t x, const int16_t y, const int16_t radius, const uint16_t color);
 void draw_line(const uint16_t x1, const uint16_t y1, const uint16_t x2, const uint16_t y2, const uint16_t color);
 void draw_triangle(
-    const int16_t x1, const int16_t y1,
-    const int16_t x2, const int16_t y2,
-    const int16_t x3, const int16_t y3, const uint16_t color
+    int16_t x1, int16_t y1,
+    int16_t x2, int16_t y2,
+    int16_t x3, int16_t y3, const uint16_t color
 );
 
 #endif
