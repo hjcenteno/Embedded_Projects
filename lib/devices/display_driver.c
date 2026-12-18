@@ -172,20 +172,6 @@ void draw_circle(const int16_t x, const int16_t y, const int16_t radius, const u
     }
 }
 
-/*
-    Draws a triangle between the three points specified filled with the color.
-    This again will be allow for cutoff for the triangle similar to the circle
-*/
-void draw_triangle(
-    const int16_t x1, const int16_t y1,
-    const int16_t x2, const int16_t y2,
-    const int16_t x3, const int16_t y3, const uint16_t color
-){
-    if(!display_defined){
-        return;
-    }
-}
-
 //private helper functions for Bresenham's line algorithm
 void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
     //since this private, no need to check the display is defined since those cases are handled by the caller
@@ -284,6 +270,140 @@ void draw_line(const uint16_t x1, const uint16_t y1, const uint16_t x2, const ui
             draw_linehigh(x2, y2, x1, y1, color);            
         }else{
             draw_linehigh(x1, y1, x2, y2, color);                
+        }
+    }
+}
+
+/*
+    Draws a triangle between the three points specified filled with the color.
+    This again will be allow for cutoff for the triangle similar to the circle
+*/
+void draw_triangle(
+    const int16_t x1, const int16_t y1,
+    const int16_t x2, const int16_t y2,
+    const int16_t x3, const int16_t y3, const uint16_t color
+){
+    //return if display ain't defined or if any points lie outside the bounds of the display
+    if(
+        (!display_defined) || (x1 > Display.MAX_COLUMNS) || (y1 > Display.MAX_ROWS) ||
+        (x2 > Display.MAX_COLUMNS) || (y2 > Display.MAX_ROWS) ||
+        (x3 > Display.MAX_COLUMNS) || (y3 > Display.MAX_ROWS)
+    ){
+        return;
+    }
+
+    //sort the points by the y coordinates to ensure that y1 <= y2 <= y3
+    if(y1 > y2){
+        swap(y1, y2);
+        swap(x1, x2);
+    }
+
+    if(y2 > y3){
+        swap(y2, y3);
+        swap(x2, x3);
+    }
+
+    if(y1 > y3){
+        swap(y1, y3);
+        swap(x1, x3);
+    }
+
+    if(y1 == y3){ //not a triangle
+        return; //non triangles not allowed
+    }
+
+
+    /*
+        To draw the triangle, split the triangle in a top and bottom half because
+        the line for (x1, y1) to (x2, y2) differs from the line (x2, y2) to (x3, y3),
+        but both lines draw to the line for (x1, y1) to (x3, y3).
+    */
+
+    //define the lines of the triangles
+    int32_t dy12 = y2 - y1; //storing in int32 to avoid the narrowing conversion bugs
+    int32_t dx12 = x2 - x1;
+    int32_t dy23 = y3 - y2;
+    int32_t dx23 = x3 - x2;
+    int32_t dy13 = y3 - y1;
+    int32_t dx13 = x3 - x1;
+
+    //apply bresenham's algorithm here for the horizontal lines to draw the triangle
+    int32_t xi12 = 1; //track how each x changes along the horizontal line
+    int32_t xi23 = 1;
+    int32_t xi13 = 1;
+    
+    //handle the horizontal lines
+    if(dx12 < 0){
+        xi12 = -1;
+        dx12 = -dx12;
+    }
+
+    if(dx23 < 0){
+        xi23 = -1;
+        dx23 = -dx23;
+    }
+
+    if(dx13 < 0){
+        xi13 = -1;
+        dx13 = -dx13;
+    }
+
+    //define the discriminator for each line
+    int32_t discriminator12 = (2 * dx12) - dy12;
+    int32_t discriminator23 = (2 * dx23) - dy23;
+    int32_t discriminator13 = (2 * dx13) - dy13;
+
+    //the x that lies on the edges of the triangle
+    int32_t x12 = x1;
+    int32_t y12 = y1;
+    int32_t x13 = x1;
+    int32_t y13 = y1;
+    int32_t x23 = x2;
+    int32_t y23 = y2;
+
+    //draw horizontal lines between for the top half
+    for(int32_t i = y1; i <= y2; i++){
+        if(x13 < x12){ //ensure that the starting point of the line is closest to (0, 0)
+            draw_lineLow(x13, i, x12, i, color);
+        }else{
+            draw_lineLow(x12, i, x13, i, color);
+        }
+
+        if(discriminator12 > 0){
+            x12 += xi12;
+            discriminator12 += (2 * (dx12 - dy12));
+        }else{
+            discriminator12 += (2 * dx12);
+        }
+
+        if(discriminator13 > 0){
+            x13 += xi13;
+            discriminator13 += (2 * (dx13 - dy13));
+        }else{
+            discriminator13 += (2 * dx13);
+        }
+    }
+
+    //draw horizontal lines between for the bottom half
+    for(int32_t i = y2 + 1; i <= y3; i++){
+        if(x13 < x23){ //ensure that the starting point of the line is closest to (0, 0)
+            draw_lineLow(x13, i, x23, i, color);
+        }else{
+            draw_lineLow(x23, i, x13, i, color);
+        }
+
+        if(discriminator23 > 0){
+            x23 += xi23;
+            discriminator23 += (2 * (dx23 - dy23));
+        }else{
+            discriminator23 += (2 * dx23);
+        }
+
+        if(discriminator13 > 0){
+            x13 += xi13;
+            discriminator13 += (2 * (dx13 - dy13));
+        }else{
+            discriminator13 += (2 * dx13);
         }
     }
 }
