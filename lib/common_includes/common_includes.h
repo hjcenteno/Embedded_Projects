@@ -28,7 +28,7 @@
     (b) = temp; \
 }while(0)
 
-//this swap functions swaps the bytes of the two parameters
+//this swap byte for byte the bytes of a and b
 void swap_deep(uint8_t *a, uint8_t *b, uint32_t sizeof_A, uint32_t sizeof_B);
 
 #endif

@@ -173,7 +173,7 @@ void draw_circle(const int16_t x, const int16_t y, const int16_t radius, const u
 }
 
 //private helper functions for Bresenham's line algorithm
-void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
+static void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
     //since this private, no need to check the display is defined since those cases are handled by the caller
     int32_t dx = x2 - x1; //made signed to handle positive or negative slopes between 0 and -1
     int32_t dy = y2 - y1; //find the point closest to the top
@@ -203,7 +203,7 @@ void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color
     }
 }
 
-void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
+static void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
     int32_t dx = x2 - x1; //made signed to handle steep positive or negative slopes
     int32_t dy = y2 - y1;
     int32_t xi = 1;
@@ -230,6 +230,25 @@ void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t colo
         }else{
             discriminator += (2 * dx);
         }
+    }
+}
+
+//private function for the displauy driver
+//this function just writes the horizontal line in the framebuffer, much faster than drawLine.
+static void draw_lineHorizontal(uint32_t x1, uint32_t y, uint32_t x2, uint16_t color){
+    //since this is a private helper, display is assumed to be defined
+    const uint16_t MAX_ROWS = Display.MAX_ROWS;
+    const uint16_t MAX_COLS = Display.MAX_COLUMNS;
+    uint16_t *const fb = Display.fb;
+
+    //check if the points are out of bounds of the display driver
+    if((y >= MAX_ROWS) || (x1 >= MAX_COLS) || (x2 >= MAX_COLS)){
+        return;
+    }
+
+    for(uint32_t i = x1; i <= x2; i++){
+        uint16_t pixelIdx = (uint16_t)((y * MAX_COLS) + i);
+        fb[pixelIdx] = color;
     }
 }
 
@@ -284,13 +303,19 @@ void draw_triangle(
     int16_t x3, int16_t y3, const uint16_t color
 ){
     //return if display ain't defined or if any points lie outside the bounds of the display
-    if(
-        (!display_defined) || (x1 > Display.MAX_COLUMNS) || (y1 > Display.MAX_ROWS) ||
-        (x2 > Display.MAX_COLUMNS) || (y2 > Display.MAX_ROWS) ||
-        (x3 > Display.MAX_COLUMNS) || (y3 > Display.MAX_ROWS)
-    ){
+    // if(
+    //     (!display_defined) || (x1 > Display.MAX_COLUMNS) || (y1 > Display.MAX_ROWS) ||
+    //     (x2 > Display.MAX_COLUMNS) || (y2 > Display.MAX_ROWS) ||
+    //     (x3 > Display.MAX_COLUMNS) || (y3 > Display.MAX_ROWS)
+    // ){
+    //     return;
+    // }
+
+    if(!display_defined){
         return;
     }
+
+    int32_t MAX_COLS = Display.MAX_COLUMNS;
 
     //sort the points by the y coordinates to ensure that y1 <= y2 <= y3
     if(y1 > y2){
@@ -327,80 +352,47 @@ void draw_triangle(
     int32_t dy13 = y3 - y1;
     int32_t dx13 = x3 - x1;
 
-    //apply bresenham's algorithm here for the horizontal lines to draw the triangle
-    int32_t xi12 = 1; //track how each x changes along the horizontal line
-    int32_t xi23 = 1;
-    int32_t xi13 = 1;
-    
-    //handle the horizontal lines
-    if(dx12 < 0){
-        xi12 = -1;
-        dx12 = -dx12;
-    }
-
-    if(dx23 < 0){
-        xi23 = -1;
-        dx23 = -dx23;
-    }
-
-    if(dx13 < 0){
-        xi13 = -1;
-        dx13 = -dx13;
-    }
-
-    //define the discriminator for each line
-    int32_t discriminator12 = (2 * dx12) - dy12;
-    int32_t discriminator23 = (2 * dx23) - dy23;
-    int32_t discriminator13 = (2 * dx13) - dy13;
-
-    //the x that lies on the edges of the triangle
-    int32_t x12 = x1;
-    int32_t x13 = x1;
-    int32_t x23 = x2;
 
     //draw horizontal lines between for the top half
-    for(int32_t i = y1; i <= y2; i++){
+    for(int32_t i = y1; i < y2; i++){
+        //get the next x following the equation:
+        //x = (y - b) * (dx / dy)
+        int32_t x12 = x1 + ((dx12 * (i - y1)) / dy12);
+        int32_t x13 = x1 + ((dx13 * (i - y1)) / dy13);
+        
+        if(((x12 < 0) && (x13 < 0)) || ((x12 >= MAX_COLS) && (x13 >= MAX_COLS))){
+            continue; //whole row is off the left or right side
+        }
+
+        x12 = CLAMP(0, x12, MAX_COLS - 1);
+        x13 = CLAMP(0, x13, MAX_COLS - 1);
+
         if(x13 < x12){ //ensure that the starting point of the line is closest to (0, 0)
-            draw_lineLow(x13, i, x12, i, color);
+            draw_lineHorizontal((uint32_t)x13, (uint32_t)i, (uint32_t)x12, color);
         }else{
-            draw_lineLow(x12, i, x13, i, color);
+            draw_lineHorizontal((uint32_t)x12, (uint32_t)i, (uint32_t)x13, color);
         }
 
-        if(discriminator12 > 0){
-            x12 += xi12;
-            discriminator12 += (2 * (dx12 - dy12));
-        }else{
-            discriminator12 += (2 * dx12);
-        }
-
-        if(discriminator13 > 0){
-            x13 += xi13;
-            discriminator13 += (2 * (dx13 - dy13));
-        }else{
-            discriminator13 += (2 * dx13);
-        }
     }
 
     //draw horizontal lines between for the bottom half
-    for(int32_t i = y2 + 1; i <= y3; i++){
+    for(int32_t i = y2; i <= y3; i++){
+        //get the next x following the equation:
+        //x = (y - b) * (dx / dy)
+        int32_t x23 = (dy23 > 0) ? (x2 + ((dx23 * (i - y2)) / dy23)) : x3;
+        int32_t x13 = x1 + ((dx13 * (i - y1)) / dy13);
+
+        if(((x23 < 0) && (x13 < 0)) || ((x23 >= MAX_COLS) && (x13 >= MAX_COLS))){
+            continue; //whole row is off the left or right side
+        }
+
+        x23 = CLAMP(0, x23, MAX_COLS - 1);
+        x13 = CLAMP(0, x13, MAX_COLS - 1);
+
         if(x13 < x23){ //ensure that the starting point of the line is closest to (0, 0)
-            draw_lineLow(x13, i, x23, i, color);
+            draw_lineHorizontal((uint32_t)x13, (uint32_t)i, (uint32_t)x23, color);
         }else{
-            draw_lineLow(x23, i, x13, i, color);
-        }
-
-        if(discriminator23 > 0){
-            x23 += xi23;
-            discriminator23 += (2 * (dx23 - dy23));
-        }else{
-            discriminator23 += (2 * dx23);
-        }
-
-        if(discriminator13 > 0){
-            x13 += xi13;
-            discriminator13 += (2 * (dx13 - dy13));
-        }else{
-            discriminator13 += (2 * dx13);
+            draw_lineHorizontal((uint32_t)x23, (uint32_t)i, (uint32_t)x13, color);
         }
     }
 }
