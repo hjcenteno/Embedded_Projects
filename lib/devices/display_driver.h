@@ -25,10 +25,14 @@ void set_display_background(const uint16_t color);
 void fill_display_background(const uint16_t idx, const uint16_t writeLen);
 
 //drawing functions
-void draw_pixel(uint16_t x, const uint16_t y, const uint16_t color); //draw a single pixel at (x, y) with color
-void draw_rectangle(uint16_t x, const uint16_t y, const uint16_t length, const uint16_t width, const uint16_t color);
-void draw_circle(int16_t x, const int16_t y, const int16_t radius, const uint16_t color);
-void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t color);
-
+void draw_pixel(const uint16_t x, const uint16_t y, const uint16_t color); //draw a single pixel at (x, y) with color
+void draw_rectangle(const uint16_t x, const uint16_t y, const uint16_t length, const uint16_t width, const uint16_t color);
+void draw_circle(const int16_t x, const int16_t y, const int16_t radius, const uint16_t color);
+void draw_line(const uint16_t x1, const uint16_t y1, const uint16_t x2, const uint16_t y2, const uint16_t color);
+void draw_triangle(
+    int16_t x1, int16_t y1,
+    int16_t x2, int16_t y2,
+    int16_t x3, int16_t y3, const uint16_t color
+);
 
 #endif

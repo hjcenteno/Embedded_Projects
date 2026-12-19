@@ -85,7 +85,7 @@ void fill_display_background(const uint16_t idx, const uint16_t writeLen){
 }
 
 //draws a single pixel at the x and y coordinate with the given color
-void draw_pixel(uint16_t x, const uint16_t y, const uint16_t color){
+void draw_pixel(const uint16_t x, const uint16_t y, const uint16_t color){
     //return if the display ain't defined, the x is greater than the max columns, or y is greater than the max rows
     if((!display_defined) || (x >= Display.MAX_COLUMNS) || (y >= Display.MAX_ROWS)){
         return;
@@ -101,7 +101,7 @@ void draw_pixel(uint16_t x, const uint16_t y, const uint16_t color){
     -length is how long the rectangle will be in the x axis
     -width is how long the rectangle will be in the y axis
 */
-void draw_rectangle(uint16_t x, const uint16_t y, const uint16_t length, const uint16_t width, const uint16_t color){
+void draw_rectangle(const uint16_t x, const uint16_t y, const uint16_t length, const uint16_t width, const uint16_t color){
     //return if the display ain't defined, or if the function won't be able to draw the rectangle
     if((!display_defined) || (x > (Display.MAX_COLUMNS - length) || (y > (Display.MAX_ROWS - width)))){
         return;
@@ -126,7 +126,7 @@ void draw_rectangle(uint16_t x, const uint16_t y, const uint16_t length, const u
     with modification for my use case. Unlike the other draws, I will allow for partial 
     drawing since it uses a condition to draw the pixel anyways.
 */
-void draw_circle(int16_t x, const int16_t y, const int16_t radius, const uint16_t color){
+void draw_circle(const int16_t x, const int16_t y, const int16_t radius, const uint16_t color){
     //return if the display aint true, and the center does not lie within the display
     if((!display_defined) || (x >= Display.MAX_COLUMNS) || (y >= Display.MAX_ROWS)){
         return;
@@ -172,18 +172,8 @@ void draw_circle(int16_t x, const int16_t y, const int16_t radius, const uint16_
     }
 }
 
-/*
-    Draws a triangle between the three points specified filled with the color.
-    This again will be allow for cutoff for the triangle similar to the circle
-*/
-void draw_triangle(){
-    if(!display_defined){
-        return;
-    }
-}
-
 //private helper functions for Bresenham's line algorithm
-void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
+static void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
     //since this private, no need to check the display is defined since those cases are handled by the caller
     int32_t dx = x2 - x1; //made signed to handle positive or negative slopes between 0 and -1
     int32_t dy = y2 - y1; //find the point closest to the top
@@ -213,7 +203,7 @@ void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color
     }
 }
 
-void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
+static void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
     int32_t dx = x2 - x1; //made signed to handle steep positive or negative slopes
     int32_t dy = y2 - y1;
     int32_t xi = 1;
@@ -243,6 +233,25 @@ void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t colo
     }
 }
 
+//private function for the displauy driver
+//this function just writes the horizontal line in the framebuffer, much faster than drawLine.
+static void draw_lineHorizontal(uint32_t x1, uint32_t y, uint32_t x2, uint16_t color){
+    //since this is a private helper, display is assumed to be defined
+    const uint16_t MAX_ROWS = Display.MAX_ROWS;
+    const uint16_t MAX_COLS = Display.MAX_COLUMNS;
+    uint16_t *const fb = Display.fb;
+
+    //check if the points are out of bounds of the display driver
+    if((y >= MAX_ROWS) || (x1 >= MAX_COLS) || (x2 >= MAX_COLS)){
+        return;
+    }
+
+    for(uint32_t i = x1; i <= x2; i++){
+        uint16_t pixelIdx = (uint16_t)((y * MAX_COLS) + i);
+        fb[pixelIdx] = color;
+    }
+}
+
 /*
     Draws a line between the two specified points with the specified color.
     The points must lie within the bounds of the display.
@@ -250,7 +259,7 @@ void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t colo
     as I wish to avoid using floating point arithmetic
     *https://en.wikipedia.org/wiki/Bresenham's_line_algorithm
 */
-void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t color){
+void draw_line(const uint16_t x1, const uint16_t y1, const uint16_t x2, const uint16_t y2, const uint16_t color){
     //return if the display aint defined or if any point is outside the display's bound
     if(
         (!display_defined) ||
@@ -280,6 +289,110 @@ void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t colo
             draw_linehigh(x2, y2, x1, y1, color);            
         }else{
             draw_linehigh(x1, y1, x2, y2, color);                
+        }
+    }
+}
+
+/*
+    Draws a triangle between the three points specified filled with the color.
+    This again will be allow for cutoff for the triangle similar to the circle
+*/
+void draw_triangle(
+    int16_t x1, int16_t y1,
+    int16_t x2, int16_t y2,
+    int16_t x3, int16_t y3, const uint16_t color
+){
+    //return if display ain't defined or if any points lie outside the bounds of the display
+    // if(
+    //     (!display_defined) || (x1 > Display.MAX_COLUMNS) || (y1 > Display.MAX_ROWS) ||
+    //     (x2 > Display.MAX_COLUMNS) || (y2 > Display.MAX_ROWS) ||
+    //     (x3 > Display.MAX_COLUMNS) || (y3 > Display.MAX_ROWS)
+    // ){
+    //     return;
+    // }
+
+    if(!display_defined){
+        return;
+    }
+
+    int32_t MAX_COLS = Display.MAX_COLUMNS;
+
+    //sort the points by the y coordinates to ensure that y1 <= y2 <= y3
+    if(y1 > y2){
+        SWAP_LIGHT(y1, y2);
+        SWAP_LIGHT(x1, x2);
+    }
+
+    if(y2 > y3){
+        SWAP_LIGHT(y2, y3);
+        SWAP_LIGHT(x2, x3);
+    }
+
+    if(y1 > y2){
+        SWAP_LIGHT(y1, y2);
+        SWAP_LIGHT(x1, x2);
+    }
+
+    if(y1 == y3){ //not a triangle
+        return; //non triangles not allowed
+    }
+
+
+    /*
+        To draw the triangle, split the triangle in a top and bottom half because
+        the line for (x1, y1) to (x2, y2) differs from the line (x2, y2) to (x3, y3),
+        but both lines draw to the line for (x1, y1) to (x3, y3).
+    */
+
+    //define the lines of the triangles
+    int32_t dy12 = y2 - y1; //storing in int32 to avoid the narrowing conversion bugs
+    int32_t dx12 = x2 - x1;
+    int32_t dy23 = y3 - y2;
+    int32_t dx23 = x3 - x2;
+    int32_t dy13 = y3 - y1;
+    int32_t dx13 = x3 - x1;
+
+
+    //draw horizontal lines between for the top half
+    for(int32_t i = y1; i < y2; i++){
+        //get the next x following the equation:
+        //x = (y - b) * (dx / dy)
+        int32_t x12 = x1 + ((dx12 * (i - y1)) / dy12);
+        int32_t x13 = x1 + ((dx13 * (i - y1)) / dy13);
+        
+        if(((x12 < 0) && (x13 < 0)) || ((x12 >= MAX_COLS) && (x13 >= MAX_COLS))){
+            continue; //whole row is off the left or right side
+        }
+
+        x12 = CLAMP(0, x12, MAX_COLS - 1);
+        x13 = CLAMP(0, x13, MAX_COLS - 1);
+
+        if(x13 < x12){ //ensure that the starting point of the line is closest to (0, 0)
+            draw_lineHorizontal((uint32_t)x13, (uint32_t)i, (uint32_t)x12, color);
+        }else{
+            draw_lineHorizontal((uint32_t)x12, (uint32_t)i, (uint32_t)x13, color);
+        }
+
+    }
+
+    //draw horizontal lines between for the bottom half
+    for(int32_t i = y2; i <= y3; i++){
+        //get the next x following the equation:
+        //x = (y - b) * (dx / dy)
+        int32_t x23 = (dy23 > 0) ? (x2 + ((dx23 * (i - y2)) / dy23)) : x3;
+        int32_t x13 = x1 + ((dx13 * (i - y1)) / dy13);
+
+        if(((x23 < 0) && (x13 < 0)) || ((x23 >= MAX_COLS) && (x13 >= MAX_COLS))){
+            continue; //whole row is off the left or right side
+        }
+
+        x23 = CLAMP(0, x23, MAX_COLS - 1);
+        x13 = CLAMP(0, x13, MAX_COLS - 1);
+
+        if(x13 < x23){ //ensure that the starting point of the line is closest to (0, 0)
+            draw_lineHorizontal((uint32_t)x13, (uint32_t)i, (uint32_t)x23, color);
+        }else{
+            draw_lineHorizontal((uint32_t)x23, (uint32_t)i, (uint32_t)x13, color);
         }
     }
 }

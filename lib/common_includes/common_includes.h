@@ -21,4 +21,14 @@
 #define GET_PIN_POS(bitMask, pinMask, pos) (((bitMask) & (pinMask)) >> (pos))
 #define GET_PIN_BIT(bitMask, pinMask, pos) (1u << GET_PIN_POS((bitMask), (pinMask), (pos)))
 
+//this swap just swaps values of the two inputs
+#define SWAP_LIGHT(a, b) do{ \
+    typeof(a) temp = (a); \
+    (a) = (b); \
+    (b) = temp; \
+}while(0)
+
+//this swap byte for byte the bytes of a and b
+void swap_deep(uint8_t *a, uint8_t *b, uint32_t sizeof_A, uint32_t sizeof_B);
+
 #endif
