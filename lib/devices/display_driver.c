@@ -173,7 +173,7 @@ void draw_circle(const int16_t x, const int16_t y, const int16_t radius, const u
 }
 
 //private helper functions for Bresenham's line algorithm
-void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
+static void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
     //since this private, no need to check the display is defined since those cases are handled by the caller
     int32_t dx = x2 - x1; //made signed to handle positive or negative slopes between 0 and -1
     int32_t dy = y2 - y1; //find the point closest to the top
@@ -203,7 +203,7 @@ void draw_lineLow(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color
     }
 }
 
-void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
+static void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t color){
     int32_t dx = x2 - x1; //made signed to handle steep positive or negative slopes
     int32_t dy = y2 - y1;
     int32_t xi = 1;
@@ -230,6 +230,25 @@ void draw_linehigh(int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t colo
         }else{
             discriminator += (2 * dx);
         }
+    }
+}
+
+//private function for the displauy driver
+//this function just writes the horizontal line in the framebuffer, much faster than drawLine.
+static void draw_lineHorizontal(uint32_t x1, uint32_t y, uint32_t x2, uint16_t color){
+    //since this is a private helper, display is assumed to be defined
+    const uint16_t MAX_ROWS = Display.MAX_ROWS;
+    const uint16_t MAX_COLS = Display.MAX_COLUMNS;
+    uint16_t *const fb = Display.fb;
+
+    //check if the points are out of bounds of the display driver
+    if((y > MAX_ROWS) || (x1 > MAX_COLS) || (x2 > MAX_COLS)){
+        return;
+    }
+
+    for(uint32_t i = x1; i <= x2; i++){
+        uint16_t pixelIdx = (uint16_t)((y * MAX_COLS) + i);
+        fb[pixelIdx] = color;
     }
 }
 
@@ -284,11 +303,15 @@ void draw_triangle(
     int16_t x3, int16_t y3, const uint16_t color
 ){
     //return if display ain't defined or if any points lie outside the bounds of the display
-    if(
-        (!display_defined) || (x1 > Display.MAX_COLUMNS) || (y1 > Display.MAX_ROWS) ||
-        (x2 > Display.MAX_COLUMNS) || (y2 > Display.MAX_ROWS) ||
-        (x3 > Display.MAX_COLUMNS) || (y3 > Display.MAX_ROWS)
-    ){
+    // if(
+    //     (!display_defined) || (x1 > Display.MAX_COLUMNS) || (y1 > Display.MAX_ROWS) ||
+    //     (x2 > Display.MAX_COLUMNS) || (y2 > Display.MAX_ROWS) ||
+    //     (x3 > Display.MAX_COLUMNS) || (y3 > Display.MAX_ROWS)
+    // ){
+    //     return;
+    // }
+
+    if(!display_defined){
         return;
     }
 
@@ -332,14 +355,14 @@ void draw_triangle(
     for(int32_t i = y1; i < y2; i++){
         //get the next x following the equation:
         //x = (y - b) * (dx / dy)
-        int32_t x12 = x1 + ((dx12 * (i - y1)) / dy12);
-        int32_t x13 = x1 + ((dx13 * (i - y1)) / dy13);
+        uint32_t x12 = (uint32_t)(x1 + ((dx12 * (i - y1)) / dy12));
+        uint32_t x13 = (uint32_t)(x1 + ((dx13 * (i - y1)) / dy13));
         
 
         if(x13 < x12){ //ensure that the starting point of the line is closest to (0, 0)
-            draw_lineLow(x13, i, x12, i, color);
+            draw_lineHorizontal(x13, (uint32_t)i, x12, color);
         }else{
-            draw_lineLow(x12, i, x13, i, color);
+            draw_lineHorizontal(x12, (uint32_t)i, x13, color);
         }
 
     }
@@ -348,13 +371,13 @@ void draw_triangle(
     for(int32_t i = y2; i <= y3; i++){
         //get the next x following the equation:
         //x = (y - b) * (dx / dy)
-        int32_t x23 = (dy23 > 0) ? x2 + ((dx23 * (i - y2)) / dy23) : x3;
-        int32_t x13 = x1 + ((dx13 * (i - y1)) / dy13);
+        uint32_t x23 = (dy23 > 0) ? (uint32_t)(x2 + ((dx23 * (i - y2)) / dy23)) : (uint32_t)x3;
+        uint32_t x13 = (uint32_t)(x1 + ((dx13 * (i - y1)) / dy13));
 
         if(x13 < x23){ //ensure that the starting point of the line is closest to (0, 0)
-            draw_lineLow(x13, i, x23, i, color);
+            draw_lineHorizontal(x13, (uint32_t)i, x23, color);
         }else{
-            draw_lineLow(x23, i, x13, i, color);
+            draw_lineHorizontal(x23, (uint32_t)i, x13, color);
         }
     }
 }
