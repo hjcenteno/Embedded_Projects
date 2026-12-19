@@ -242,7 +242,7 @@ static void draw_lineHorizontal(uint32_t x1, uint32_t y, uint32_t x2, uint16_t c
     uint16_t *const fb = Display.fb;
 
     //check if the points are out of bounds of the display driver
-    if((y > MAX_ROWS) || (x1 > MAX_COLS) || (x2 > MAX_COLS)){
+    if((y >= MAX_ROWS) || (x1 >= MAX_COLS) || (x2 >= MAX_COLS)){
         return;
     }
 
@@ -315,6 +315,8 @@ void draw_triangle(
         return;
     }
 
+    int32_t MAX_COLS = Display.MAX_COLUMNS;
+
     //sort the points by the y coordinates to ensure that y1 <= y2 <= y3
     if(y1 > y2){
         SWAP_LIGHT(y1, y2);
@@ -355,14 +357,20 @@ void draw_triangle(
     for(int32_t i = y1; i < y2; i++){
         //get the next x following the equation:
         //x = (y - b) * (dx / dy)
-        uint32_t x12 = (uint32_t)(x1 + ((dx12 * (i - y1)) / dy12));
-        uint32_t x13 = (uint32_t)(x1 + ((dx13 * (i - y1)) / dy13));
+        int32_t x12 = x1 + ((dx12 * (i - y1)) / dy12);
+        int32_t x13 = x1 + ((dx13 * (i - y1)) / dy13);
         
+        if(((x12 < 0) && (x13 < 0)) || ((x12 >= MAX_COLS) && (x13 >= MAX_COLS))){
+            continue; //whole row is off the left or right side
+        }
+
+        x12 = CLAMP(0, x12, MAX_COLS - 1);
+        x13 = CLAMP(0, x13, MAX_COLS - 1);
 
         if(x13 < x12){ //ensure that the starting point of the line is closest to (0, 0)
-            draw_lineHorizontal(x13, (uint32_t)i, x12, color);
+            draw_lineHorizontal((uint32_t)x13, (uint32_t)i, (uint32_t)x12, color);
         }else{
-            draw_lineHorizontal(x12, (uint32_t)i, x13, color);
+            draw_lineHorizontal((uint32_t)x12, (uint32_t)i, (uint32_t)x13, color);
         }
 
     }
@@ -371,13 +379,20 @@ void draw_triangle(
     for(int32_t i = y2; i <= y3; i++){
         //get the next x following the equation:
         //x = (y - b) * (dx / dy)
-        uint32_t x23 = (dy23 > 0) ? (uint32_t)(x2 + ((dx23 * (i - y2)) / dy23)) : (uint32_t)x3;
-        uint32_t x13 = (uint32_t)(x1 + ((dx13 * (i - y1)) / dy13));
+        int32_t x23 = (dy23 > 0) ? (x2 + ((dx23 * (i - y2)) / dy23)) : x3;
+        int32_t x13 = x1 + ((dx13 * (i - y1)) / dy13);
+
+        if(((x23 < 0) && (x13 < 0)) || ((x23 >= MAX_COLS) && (x13 >= MAX_COLS))){
+            continue; //whole row is off the left or right side
+        }
+
+        x23 = CLAMP(0, x23, MAX_COLS - 1);
+        x13 = CLAMP(0, x13, MAX_COLS - 1);
 
         if(x13 < x23){ //ensure that the starting point of the line is closest to (0, 0)
-            draw_lineHorizontal(x13, (uint32_t)i, x23, color);
+            draw_lineHorizontal((uint32_t)x13, (uint32_t)i, (uint32_t)x23, color);
         }else{
-            draw_lineHorizontal(x23, (uint32_t)i, x13, color);
+            draw_lineHorizontal((uint32_t)x23, (uint32_t)i, (uint32_t)x13, color);
         }
     }
 }
