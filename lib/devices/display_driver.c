@@ -302,15 +302,7 @@ void draw_triangle(
     int16_t x2, int16_t y2,
     int16_t x3, int16_t y3, const uint16_t color
 ){
-    //return if display ain't defined or if any points lie outside the bounds of the display
-    // if(
-    //     (!display_defined) || (x1 > Display.MAX_COLUMNS) || (y1 > Display.MAX_ROWS) ||
-    //     (x2 > Display.MAX_COLUMNS) || (y2 > Display.MAX_ROWS) ||
-    //     (x3 > Display.MAX_COLUMNS) || (y3 > Display.MAX_ROWS)
-    // ){
-    //     return;
-    // }
-
+    //return if there's no display to draw to
     if(!display_defined){
         return;
     }
