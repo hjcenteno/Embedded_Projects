@@ -14,12 +14,14 @@
 
 #include "common_includes/common_includes.h"
 #include "devices/display_driver.h"
+#include "printf/printf.h"
 #include "spi_driver/spi_driver.h"
 #include "dma_driver/dma_driver.h"
 #include "uart_driver/lpuart_driver.h"
 #include "stm32g474xx.h"
 #include "system_time/timx_utils.h"
 #include "devices/st7735s.h"
+#include "fonts/minecraftia.h"
 
 #define CS_SET (GPIO_BSRR_BS6)
 #define CS_RESET (GPIO_BSRR_BR6)
@@ -231,12 +233,22 @@ int main(void){
     fill_display_background(0, ST7735_DIM);
 
     //draw a bunch a shapes to the screen
-    draw_triangle(5, 5, 15, 3, 40,40, ST7735_RED);
-    draw_triangle(62, 5, 75, 3, 40,40, ST7735_BLACK);
-    draw_triangle(56, 43, 23, 76, 100, 25, ST7735_GREEN);
-    draw_triangle(78, 53, 34, 53, 34, 34, ST7735_BLUE); //skipped
-    draw_triangle(140, 0, 76, 50, 15, 20, ST7735_COLOR565(255, 64, 120));
-    draw_triangle(25, 63, 50, 63, 90, 90, ST7735_COLOR565(127, 127, 127));
+    FontStyle style = {
+        .font = &minecraftia_font[0][0],
+        .charWidths = minecraftia_width,
+        .color = ST7735_BLACK,
+        .padding = 2,
+        .numCharacters = MC_NUM_CHARACTERS
+    };
+    set_fontStyle(&style); //will stay this style until the next call
+    
+    //render the text
+    char buffer[255];
+    int32_t bufSize = snprintf_(buffer, sizeof(buffer), "First Text Rendered");
+    
+    draw_text(1, 1, buffer, bufSize); //draw the text
+
+    draw_triangle(50, 72, 73, 50, 100, 81, ST7735_RED);
     
     dma_transfer_activate(DMA1_Channel1, false, false, true); //just interrupt on the transfer complete
 

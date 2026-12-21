@@ -9,22 +9,19 @@
 
 #define MIN_CHAR_HEIGHT (9u) //minimum test size I plan to support
 
-// static struct font_style_t{
-//     uint16_t color;
-//     uint8_t textSize;
-//     uint8_t *font;
-// } FontStyle;
+FontStyle GLOBAL_SYTLE;
 
 static struct{
+    uint16_t *fb;
     uint16_t MAX_ROWS; //y axis
     uint16_t MAX_COLUMNS; //x axis
-    uint16_t *fb;
     uint16_t fb_len;
     uint16_t bg_color;
 } Display;
 
 //global flag to state the the display has been defined
 static bool display_defined = false;
+static bool font_defined = false;
 
 /*
     this will set the window's max rows and columns and the frame buffer it should write to.
@@ -386,5 +383,43 @@ void draw_triangle(
         }else{
             draw_lineHorizontal((uint32_t)x23, (uint32_t)i, (uint32_t)x13, color);
         }
+    }
+}
+
+/*
+    sets the persistent style for displaying text.
+    returns 1 on failure, 0 on success
+*/
+int set_fontStyle(const FontStyle *style){
+    if(style == NULL){ 
+        return 1; //error check
+    }
+
+    //check if the pointers set are null
+    if((style->font == NULL) || (style->charWidths == NULL)){
+        return 1;
+    }
+
+    //set the style
+    GLOBAL_SYTLE = *style;
+
+    font_defined = true; //allow for the text rendering functions to work
+    return 0;
+}
+
+//draw an individual character
+static void draw_char(uint16_t x, uint16_t y, const char c){
+
+}
+
+/*
+    The function just draws whatever is set in the character buffer continuously until
+    there is no more space to write to on the display or has exhausted the entire buffer.
+    The x and y is treated similar to drawing a rectangle, but for the first character.
+    Subsequent characters in the buffer will then be drawn depending on the style.
+*/
+void draw_text(uint16_t x, uint16_t y, const char* buffer, const uint32_t bufSize){
+    if(!font_defined){
+        return;
     }
 }
