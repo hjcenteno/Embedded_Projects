@@ -20,6 +20,7 @@ LIB_DIR       := $(abspath ../lib)
 CFLAGS   := $(MCU) -Wall -Wextra -g3 -gdwarf-4 -Og -std=gnu2x -DSTM32G474xx \
             -ffunction-sections -fdata-sections \
             -fno-math-errno \
+			-DPRINTF_INCLUDE_CONFIG_H=1 \
             -Wdouble-promotion \
 			-Wconversion -Warith-conversion \
             -I$(HDR_DIR) \
