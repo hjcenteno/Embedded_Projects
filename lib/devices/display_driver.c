@@ -396,7 +396,10 @@ int set_fontStyle(const FontStyle *style){
     }
 
     //check if the pointers set are null
-    if((style->font == NULL) || (style->charWidths == NULL)){
+    if(
+        (style->font == NULL) || (style->charWidths == NULL) || 
+        (style->charHeight == 0) || (style->numCharacters == 0)
+    ){
         return 1;
     }
 
@@ -422,4 +425,6 @@ void draw_text(uint16_t x, uint16_t y, const char* buffer, const uint32_t bufSiz
     if(!font_defined){
         return;
     }
+
+    
 }

@@ -118,3 +118,12 @@ const uint8_t minecraftia_font[MC_NUM_CHARACTERS][MC_CHAR_HEIGHT] = {
     {0x00,0xC0,0x20,0x20,0x10,0x20,0x20,0xC0,0x00}, // '}'
     {0x00,0x64,0x98,0x00,0x00,0x00,0x00,0x00,0x00}, // '~'
 };
+
+FontStyle MINECRAFTIA_STYLE = {
+    .font = &minecraftia_font[0][0],
+    .charWidths = minecraftia_width,
+    .charHeight = MC_CHAR_HEIGHT,
+    .color = COLOR_16BIT(0, 0, 0), //black
+    .padding = 2,
+    .numCharacters = MC_NUM_CHARACTERS
+};

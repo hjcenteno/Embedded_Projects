@@ -18,12 +18,24 @@
 
 #include "common_includes/common_includes.h"
 
+
+#define COLOR_16BIT_BLACK (0x0000u)
+#define COLOR_16BIT_BLUE (0x001Fu)
+#define COLOR_16BIT_RED (0xF800u)
+#define COLOR_16BIT_GREEN (0x07E0u)
+#define COLOR_16BIT_CYAN (0x07FFu)
+#define COLOR_16BIT_MAGENTA (0xF81Fu)
+#define COLOR_16BIT_YELLOW (0xFFE0u)
+#define COLOR_16BIT_WHITE (0xFFFFu)
+#define COLOR_16BIT(r, g, b) ((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | (((b) & 0xF8) >> 3))
+
 typedef struct font_style_t{
-    const uint8_t *font;
-    const uint8_t *charWidths;
-    uint16_t color;
-    uint16_t numCharacters;
-    uint8_t padding;
+    const uint8_t *font; //pointer to the bitmap of the font
+    const uint8_t *charWidths; //array of each character's width
+    uint16_t color; //color the text will be written in 
+    uint16_t numCharacters; //number of glyphs in the fonts
+    uint8_t padding; //spacing between each character between their rows
+    uint8_t charHeight; //number of bytes per character
     // uint8_t textSize;
 } FontStyle;
 

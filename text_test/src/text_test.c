@@ -233,14 +233,7 @@ int main(void){
     fill_display_background(0, ST7735_DIM);
 
     //draw a bunch a shapes to the screen
-    FontStyle style = {
-        .font = &minecraftia_font[0][0],
-        .charWidths = minecraftia_width,
-        .color = ST7735_BLACK,
-        .padding = 2,
-        .numCharacters = MC_NUM_CHARACTERS
-    };
-    set_fontStyle(&style); //will stay this style until the next call
+    set_fontStyle(&MINECRAFTIA_STYLE); //will stay this style until the next call
     
     //render the text
     char buffer[255];

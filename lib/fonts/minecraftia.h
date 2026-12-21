@@ -13,6 +13,7 @@
 #define MINECRAFTIA_H
 
 #include <stdint.h>
+#include "devices/display_driver.h"
 
 #define MC_NUM_CHARACTERS (95u)
 #define MC_CHAR_HEIGHT (9u)
@@ -22,5 +23,8 @@ extern const uint8_t minecraftia_width[MC_NUM_CHARACTERS];
 
 //defines the bitmap of each character
 extern const uint8_t minecraftia_font[MC_NUM_CHARACTERS][MC_CHAR_HEIGHT];
+
+//to make it easier to set the style
+extern FontStyle MINECRAFTIA_STYLE;
 
 #endif
