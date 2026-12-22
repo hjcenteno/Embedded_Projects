@@ -176,7 +176,7 @@ void DMA1_Channel1_IRQHandler(){
     GBL_DISABLE_SPI_DMA = true;
 
     //clear the tcie flag
-    DMA1->IFCR &= ~DMA_IFCR_CTCIF1;
+    DMA1->IFCR = ~DMA_IFCR_CTCIF1;
 }
 
 int main(void){
