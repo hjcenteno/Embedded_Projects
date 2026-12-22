@@ -22,6 +22,7 @@
 #include "system_time/timx_utils.h"
 #include "devices/st7735s.h"
 #include "fonts/minecraftia.h"
+#include <string.h>
 
 #define CS_SET (GPIO_BSRR_BS6)
 #define CS_RESET (GPIO_BSRR_BR6)
@@ -174,6 +175,7 @@ void DMA1_Channel1_IRQHandler(){
 
     //on the transfer complete, let the mcu it is safe to disable the spi-dma transfer
     GBL_DISABLE_SPI_DMA = true;
+    DMA1_Channel1->CCR &= ~DMA_CCR_EN;
 
     //clear the tcie flag
     DMA1->IFCR = ~DMA_IFCR_CTCIF1;
@@ -236,7 +238,7 @@ int main(void){
     set_fontStyle(&MINECRAFTIA_STYLE); //will stay this style until the next call
     
     //render the text
-    char buffer[255];
+    char buffer[255] = {0};
     uint32_t bufSize = (uint32_t)snprintf_(buffer, sizeof(buffer), "First Text Rendered by Me!" );
     
     draw_text(1, 1, buffer, bufSize); //draw the text
@@ -251,12 +253,20 @@ int main(void){
 
     spi_dma_start_transmit(SPI1, DMA1_Channel1);
 
+    uint8_t count = 0;
     while(1){
         //check if it is safe to disable the spi
         if(GBL_DISABLE_SPI_DMA){
-            DMA1_Channel1->CCR &= ~DMA_CCR_EN;
             spi_dma_close_transmit(SPI1, DMA1_Channel1);
+            enable_spi(SPI1);
+            GBL_DISABLE_SPI_DMA = false;
         }
+
+        bufSize = (uint32_t)snprintf_(buffer, sizeof(buffer), "Outputting number: %d", count++);
+        draw_text(1, 25, buffer, bufSize);
+        spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
+        
+        delay_s(TIM6, 1);
     }
 
     return 0;

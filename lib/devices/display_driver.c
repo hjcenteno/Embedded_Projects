@@ -9,7 +9,7 @@
 
 #define MIN_CHAR_HEIGHT (9u) //minimum test size I plan to support
 
-FontStyle GLOBAL_SYTLE;
+static FontStyle GLOBAL_SYTLE;
 
 static struct{
     uint16_t *fb;
