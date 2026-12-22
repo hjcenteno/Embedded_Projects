@@ -141,8 +141,8 @@ int cfgr_tim_ccmr1(TIM_TypeDef *timX, const uint32_t io_ccrmr_msk, const uint32_
         return 1;
     }
 
-    timX->CCMR1 = 0; //ensure the ccmr1 has a clean slate
-    timX->CCER = 0; //ensure the ccer is clean as well
+    timX->CCMR1 &= ~(io_ccrmr_msk); //ensure the ccmr1 has a clean slate
+    timX->CCER &= ~(ccer_msk); //ensure the ccer is clean as well
 
     //set the registers by what the user specified
     timX->CCMR1 |= io_ccrmr_msk;
@@ -158,8 +158,8 @@ int cfgr_tim_ccmr2(TIM_TypeDef *timX, const uint32_t io_ccrmr_msk, const uint32_
     }
 
     //ensure the ccmr2 and ccer are in a clean slate
-    timX->CCMR2 = 0;
-    timX->CCER = 0;
+    timX->CCMR2 &= ~(io_ccrmr_msk);
+    timX->CCER &= ~(ccer_msk);
 
     timX->CCMR2 |= io_ccrmr_msk;
     timX->CCER |= ccer_msk;
