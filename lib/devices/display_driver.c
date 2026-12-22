@@ -455,8 +455,8 @@ void draw_text(const uint16_t x, const uint16_t y, const char* buffer, const uin
     //unloading the style to avoid reloading them
     uint8_t charHeight = GLOBAL_SYTLE.charHeight;
     const uint8_t *charWidths = GLOBAL_SYTLE.charWidths;
-    int32_t pixelsPerRow = (int32_t)(Display.MAX_COLUMNS - GLOBAL_SYTLE.padding);
-    int32_t amntPixelsLeft = pixelsPerRow;
+    uint16_t MAX_COLS = Display.MAX_COLUMNS;
+    uint16_t MAX_ROWS = Display.MAX_ROWS;
     char firstChar = GLOBAL_SYTLE.firstChar;
     char lastChar = GLOBAL_SYTLE.lastChar;
 
@@ -471,16 +471,18 @@ void draw_text(const uint16_t x, const uint16_t y, const char* buffer, const uin
         //now get the index of the character in the font
         uint8_t fontIdx = (uint8_t)(c - firstChar);
         uint8_t charWidth = charWidths[fontIdx];
-        amntPixelsLeft -= charWidth;
-        draw_char((uint16_t)charX, (uint16_t)charY, c);
 
-        if(amntPixelsLeft < pixelsPerRow){
-            charX += charWidths[fontIdx];
-        }else{
-            amntPixelsLeft = pixelsPerRow; //writing on a new row
+        if(MAX_COLS < (charWidth + charX)){
             //do the thing that typewriters do when it moves its cursor
             charY += (uint32_t)(charHeight + GLOBAL_SYTLE.padding);
             charX = x;
         }
+
+        if(MAX_ROWS < charY){
+            break;
+        }
+
+        draw_char((uint16_t)charX, (uint16_t)charY, c);
+        charX += charWidth;
     }
 }
