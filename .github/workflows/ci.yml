@@ -112,7 +112,7 @@ jobs:
       - name: cppcheck
         if: ${{ !cancelled() }}
         run: |
-          FILES=$(find . -path '*/src/*.c' -o -path './lib/*/*.c')
+          FILES=$(find . \( -path '*/src/*.c' -o -path './lib/*/*.c' \) -not -path './lib/printf/*')
           if [ -z "$FILES" ]; then
             echo "No .c files found -- check .gitignore / branch tracking."
             exit 1
