@@ -237,7 +237,7 @@ int main(void){
     
     //render the text
     char buffer[255];
-    int32_t bufSize = snprintf_(buffer, sizeof(buffer), "First Text Rendered");
+    uint32_t bufSize = (uint32_t)snprintf_(buffer, sizeof(buffer), "First Text Rendered by Me!" );
     
     draw_text(1, 1, buffer, bufSize); //draw the text
 

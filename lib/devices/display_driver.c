@@ -398,7 +398,9 @@ int set_fontStyle(const FontStyle *style){
     //check if the pointers set are null
     if(
         (style->font == NULL) || (style->charWidths == NULL) || 
-        (style->charHeight == 0) || (style->numCharacters == 0)
+        (style->charHeight == 0) || (style->numCharacters == 0) || 
+        (style->padding >= Display.MAX_COLUMNS) || (style->charHeight >= Display.MAX_ROWS) || 
+        (style->padding == 0)
     ){
         return 1;
     }
@@ -412,7 +414,27 @@ int set_fontStyle(const FontStyle *style){
 
 //draw an individual character
 static void draw_char(uint16_t x, uint16_t y, const char c){
+    //unloading the style to avoid reloading them
+    uint8_t charHeight = GLOBAL_SYTLE.charHeight;
+    const uint8_t *charWidths = GLOBAL_SYTLE.charWidths;
+    const uint8_t *font = GLOBAL_SYTLE.font;
+    char firstChar = GLOBAL_SYTLE.firstChar;
+    uint8_t fontIdx = (uint8_t)(c - firstChar);
 
+    if((x > (Display.MAX_COLUMNS - charWidths[fontIdx])) || (y > (Display.MAX_ROWS - charHeight))){
+        return; //can't draw the character
+    }
+
+    //get the glyph in the font
+    const uint8_t *glyph = font + (fontIdx * charHeight);
+    for(uint8_t i = 0; i < charHeight; i++){
+        uint8_t glyphMask = glyph[i];
+        uint8_t charWidth = charWidths[fontIdx];
+        for(uint8_t j = 0; j < charWidth; j++){
+            uint16_t color = (glyphMask & (0x80u >> j)) ? GLOBAL_SYTLE.color : Display.bg_color;
+            draw_pixel((uint16_t)(x + j), (uint16_t)(y + i), color);
+        }
+    }
 }
 
 /*
@@ -421,10 +443,44 @@ static void draw_char(uint16_t x, uint16_t y, const char c){
     The x and y is treated similar to drawing a rectangle, but for the first character.
     Subsequent characters in the buffer will then be drawn depending on the style.
 */
-void draw_text(uint16_t x, uint16_t y, const char* buffer, const uint32_t bufSize){
-    if(!font_defined){
-        return;
+void draw_text(const uint16_t x, const uint16_t y, const char* buffer, const uint32_t bufSize){
+    if(!font_defined || (buffer == NULL) || (bufSize == 0)){
+        return; //error checking
     }
 
-    
+    /*
+        I imagine this function working similar to a type writer where the typer keeps
+        typing, and the typewriter automatically goes to the next line. 
+    */
+    //unloading the style to avoid reloading them
+    uint8_t charHeight = GLOBAL_SYTLE.charHeight;
+    const uint8_t *charWidths = GLOBAL_SYTLE.charWidths;
+    int32_t pixelsPerRow = (int32_t)(Display.MAX_COLUMNS - GLOBAL_SYTLE.padding);
+    int32_t amntPixelsLeft = pixelsPerRow;
+    char firstChar = GLOBAL_SYTLE.firstChar;
+    char lastChar = GLOBAL_SYTLE.lastChar;
+
+    uint32_t charX = x;
+    uint32_t charY = y;
+    for(uint32_t i = 0; i < bufSize; i++){
+        char c = buffer[i];
+        if((c < firstChar) || (c > lastChar)){
+            c = '?'; //what is that char?
+        }
+        
+        //now get the index of the character in the font
+        uint8_t fontIdx = (uint8_t)(c - firstChar);
+        uint8_t charWidth = charWidths[fontIdx];
+        amntPixelsLeft -= charWidth;
+        draw_char((uint16_t)charX, (uint16_t)charY, c);
+
+        if(amntPixelsLeft < pixelsPerRow){
+            charX += charWidths[fontIdx];
+        }else{
+            amntPixelsLeft = pixelsPerRow; //writing on a new row
+            //do the thing that typewriters do when it moves its cursor
+            charY += (uint32_t)(charHeight + GLOBAL_SYTLE.padding);
+            charX = x;
+        }
+    }
 }

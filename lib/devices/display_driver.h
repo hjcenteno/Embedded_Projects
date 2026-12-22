@@ -34,8 +34,10 @@ typedef struct font_style_t{
     const uint8_t *charWidths; //array of each character's width
     uint16_t color; //color the text will be written in 
     uint16_t numCharacters; //number of glyphs in the fonts
-    uint8_t padding; //spacing between each character between their rows
+    uint8_t padding; //spacing around the characters but not between them
     uint8_t charHeight; //number of bytes per character
+    char firstChar;
+    char lastChar;
     // uint8_t textSize;
 } FontStyle;
 
@@ -57,5 +59,7 @@ void draw_triangle(
     int16_t x2, int16_t y2,
     int16_t x3, int16_t y3, const uint16_t color
 );
+
+void draw_text(const uint16_t x, const uint16_t y, const char* buffer, const uint32_t bufSize);
 
 #endif

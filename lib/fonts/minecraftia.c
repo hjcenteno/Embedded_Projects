@@ -125,5 +125,7 @@ FontStyle MINECRAFTIA_STYLE = {
     .charHeight = MC_CHAR_HEIGHT,
     .color = COLOR_16BIT(0, 0, 0), //black
     .padding = 2,
-    .numCharacters = MC_NUM_CHARACTERS
+    .numCharacters = MC_NUM_CHARACTERS,
+    .firstChar = MC_FIRST_CHAR,
+    .lastChar = MC_LAST_CHAR
 };
