@@ -18,6 +18,31 @@
 
 #include "common_includes/common_includes.h"
 
+
+#define COLOR_16BIT_BLACK (0x0000u)
+#define COLOR_16BIT_BLUE (0x001Fu)
+#define COLOR_16BIT_RED (0xF800u)
+#define COLOR_16BIT_GREEN (0x07E0u)
+#define COLOR_16BIT_CYAN (0x07FFu)
+#define COLOR_16BIT_MAGENTA (0xF81Fu)
+#define COLOR_16BIT_YELLOW (0xFFE0u)
+#define COLOR_16BIT_WHITE (0xFFFFu)
+#define COLOR_16BIT(r, g, b) ((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | (((b) & 0xF8) >> 3))
+
+typedef struct font_style_t{
+    const uint8_t *font; //pointer to the bitmap of the font
+    const uint8_t *charWidths; //array of each character's width
+    uint16_t color; //color the text will be written in 
+    uint16_t numCharacters; //number of glyphs in the fonts
+    uint8_t padding; //spacing around the characters but not between them
+    uint8_t charHeight; //number of bytes per character
+    char firstChar;
+    char lastChar;
+    // uint8_t textSize;
+} FontStyle;
+
+int set_fontStyle(const FontStyle *style);
+
 //set up the globals for the display driver, the internals will be private to the user
 int set_display_window(const uint16_t height, const uint16_t width, uint16_t *fb, const uint16_t fb_len);
 void set_display_fontStyle(const uint8_t textSize, const uint16_t color, const uint8_t *font);
@@ -34,5 +59,7 @@ void draw_triangle(
     int16_t x2, int16_t y2,
     int16_t x3, int16_t y3, const uint16_t color
 );
+
+void draw_text(const uint16_t x, const uint16_t y, const char* buffer, const uint32_t bufSize);
 
 #endif

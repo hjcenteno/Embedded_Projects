@@ -1,8 +1,8 @@
 # bootstrap.cmake
 #
 # Sets up everything the Makefile expects but doesn't provide itself:
-# a verified ARM toolchain, the CMSIS repos, the startup files, and the
-# linker script. Run this once after cloning the repo:
+# a verified ARM toolchain, the CMSIS repos, eyalroz/printf (lib/printf/),
+# the startup files, and the linker script. Run this once after cloning the repo:
 #
 #   cmake -P bootstrap.cmake
 #
@@ -173,6 +173,34 @@ SECTIONS
     message(STATUS "Wrote STM32G474RE_FLASH.ld")
 else()
     message(STATUS "STM32G474RE_FLASH.ld already present, skipping")
+endif()
+
+message(STATUS "== Fetching eyalroz/printf ==")
+
+# Vendored into lib/printf/ so the Makefile's header scan picks it up:
+# any program that includes "printf/printf.h" gets printf.c compiled and
+# linked automatically. Pinned to a release tag for reproducible builds.
+set(PRINTF_TAG "v6.4.1")
+set(PRINTF_DIR "${CMAKE_CURRENT_LIST_DIR}/lib/printf")
+
+if(NOT EXISTS "${PRINTF_DIR}/printf.c")
+    set(PRINTF_TMP "${CMAKE_CURRENT_LIST_DIR}/.printf_tmp")
+    file(REMOVE_RECURSE "${PRINTF_TMP}")
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" clone --depth 1 --branch ${PRINTF_TAG}
+                https://github.com/eyalroz/printf.git "${PRINTF_TMP}"
+        RESULT_VARIABLE CLONE_RESULT)
+    if(NOT CLONE_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to clone eyalroz/printf ${PRINTF_TAG}")
+    endif()
+    file(MAKE_DIRECTORY "${PRINTF_DIR}")
+    foreach(f src/printf/printf.c src/printf/printf.h LICENSE)
+        file(COPY "${PRINTF_TMP}/${f}" DESTINATION "${PRINTF_DIR}")
+    endforeach()
+    file(REMOVE_RECURSE "${PRINTF_TMP}")
+    message(STATUS "Copied printf.c, printf.h and LICENSE (${PRINTF_TAG})")
+else()
+    message(STATUS "lib/printf already present, skipping")
 endif()
 
 message(STATUS "")

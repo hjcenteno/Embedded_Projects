@@ -9,22 +9,19 @@
 
 #define MIN_CHAR_HEIGHT (9u) //minimum test size I plan to support
 
-// static struct font_style_t{
-//     uint16_t color;
-//     uint8_t textSize;
-//     uint8_t *font;
-// } FontStyle;
+FontStyle GLOBAL_SYTLE;
 
 static struct{
+    uint16_t *fb;
     uint16_t MAX_ROWS; //y axis
     uint16_t MAX_COLUMNS; //x axis
-    uint16_t *fb;
     uint16_t fb_len;
     uint16_t bg_color;
 } Display;
 
 //global flag to state the the display has been defined
 static bool display_defined = false;
+static bool font_defined = false;
 
 /*
     this will set the window's max rows and columns and the frame buffer it should write to.
@@ -302,15 +299,7 @@ void draw_triangle(
     int16_t x2, int16_t y2,
     int16_t x3, int16_t y3, const uint16_t color
 ){
-    //return if display ain't defined or if any points lie outside the bounds of the display
-    // if(
-    //     (!display_defined) || (x1 > Display.MAX_COLUMNS) || (y1 > Display.MAX_ROWS) ||
-    //     (x2 > Display.MAX_COLUMNS) || (y2 > Display.MAX_ROWS) ||
-    //     (x3 > Display.MAX_COLUMNS) || (y3 > Display.MAX_ROWS)
-    // ){
-    //     return;
-    // }
-
+    //return if there's no display to draw to
     if(!display_defined){
         return;
     }
@@ -394,5 +383,106 @@ void draw_triangle(
         }else{
             draw_lineHorizontal((uint32_t)x23, (uint32_t)i, (uint32_t)x13, color);
         }
+    }
+}
+
+/*
+    sets the persistent style for displaying text.
+    returns 1 on failure, 0 on success
+*/
+int set_fontStyle(const FontStyle *style){
+    if(style == NULL){ 
+        return 1; //error check
+    }
+
+    //check if the pointers set are null
+    if(
+        (style->font == NULL) || (style->charWidths == NULL) || 
+        (style->charHeight == 0) || (style->numCharacters == 0) || 
+        (style->padding >= Display.MAX_COLUMNS) || (style->charHeight >= Display.MAX_ROWS) || 
+        (style->padding == 0)
+    ){
+        return 1;
+    }
+
+    //set the style
+    GLOBAL_SYTLE = *style;
+
+    font_defined = true; //allow for the text rendering functions to work
+    return 0;
+}
+
+//draw an individual character
+static void draw_char(uint16_t x, uint16_t y, const char c){
+    //unloading the style to avoid reloading them
+    uint8_t charHeight = GLOBAL_SYTLE.charHeight;
+    const uint8_t *charWidths = GLOBAL_SYTLE.charWidths;
+    const uint8_t *font = GLOBAL_SYTLE.font;
+    char firstChar = GLOBAL_SYTLE.firstChar;
+    uint8_t fontIdx = (uint8_t)(c - firstChar);
+
+    if((x > (Display.MAX_COLUMNS - charWidths[fontIdx])) || (y > (Display.MAX_ROWS - charHeight))){
+        return; //can't draw the character
+    }
+
+    //get the glyph in the font
+    const uint8_t *glyph = font + (fontIdx * charHeight);
+    for(uint8_t i = 0; i < charHeight; i++){
+        uint8_t glyphMask = glyph[i];
+        uint8_t charWidth = charWidths[fontIdx];
+        for(uint8_t j = 0; j < charWidth; j++){
+            uint16_t color = (glyphMask & (0x80u >> j)) ? GLOBAL_SYTLE.color : Display.bg_color;
+            draw_pixel((uint16_t)(x + j), (uint16_t)(y + i), color);
+        }
+    }
+}
+
+/*
+    The function just draws whatever is set in the character buffer continuously until
+    there is no more space to write to on the display or has exhausted the entire buffer.
+    The x and y is treated similar to drawing a rectangle, but for the first character.
+    Subsequent characters in the buffer will then be drawn depending on the style.
+*/
+void draw_text(const uint16_t x, const uint16_t y, const char* buffer, const uint32_t bufSize){
+    if(!font_defined || (buffer == NULL) || (bufSize == 0)){
+        return; //error checking
+    }
+
+    /*
+        I imagine this function working similar to a type writer where the typer keeps
+        typing, and the typewriter automatically goes to the next line. 
+    */
+    //unloading the style to avoid reloading them
+    uint8_t charHeight = GLOBAL_SYTLE.charHeight;
+    const uint8_t *charWidths = GLOBAL_SYTLE.charWidths;
+    uint16_t MAX_COLS = Display.MAX_COLUMNS;
+    uint16_t MAX_ROWS = Display.MAX_ROWS;
+    char firstChar = GLOBAL_SYTLE.firstChar;
+    char lastChar = GLOBAL_SYTLE.lastChar;
+
+    uint32_t charX = x;
+    uint32_t charY = y;
+    for(uint32_t i = 0; i < bufSize; i++){
+        char c = buffer[i];
+        if((c < firstChar) || (c > lastChar)){
+            c = '?'; //what is that char?
+        }
+        
+        //now get the index of the character in the font
+        uint8_t fontIdx = (uint8_t)(c - firstChar);
+        uint8_t charWidth = charWidths[fontIdx];
+
+        if(MAX_COLS < (charWidth + charX)){
+            //do the thing that typewriters do when it moves its cursor
+            charY += (uint32_t)(charHeight + GLOBAL_SYTLE.padding);
+            charX = x;
+        }
+
+        if(MAX_ROWS < charY){
+            break;
+        }
+
+        draw_char((uint16_t)charX, (uint16_t)charY, c);
+        charX += charWidth;
     }
 }
