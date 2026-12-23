@@ -39,7 +39,7 @@
 #define RUN_SPI_ERR_LED_HIGH (GPIOA->BSRR = GPIO_BSRR_BS8)
 #define RUN_SPI_ERR_LED_low (GPIOA->BSRR = GPIO_BSRR_BR8)
 
-bool GBL_DISABLE_SPI_DMA = false; //this just lets the mcu know if it is safe to stop the dma transfer
+volatile bool GBL_DISABLE_SPI_DMA = false; //this just lets the mcu know if it is safe to stop the dma transfer
 
 //initiates the pins for the display
 void init_gpioPins(void){
@@ -174,7 +174,7 @@ void DMA1_Channel1_IRQHandler(){
     GBL_DISABLE_SPI_DMA = true;
 
     //clear the tcie flag
-    DMA1->IFCR &= ~DMA_IFCR_CTCIF1;
+    DMA1->IFCR = DMA_IFCR_CTCIF1;
 }
 
 int main(void){

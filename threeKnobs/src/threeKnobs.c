@@ -102,7 +102,7 @@ void update_km_state(KnobMachine *km, const uint32_t idr){
     }
 
     km->q = currState;
-    km->prevS1 = KNOB_S1(idr, km->pinMasks);
+    km->prevS1 = KNOB_S1(idr, km->pinMasks) != 0;
 }
 
 /**On idle or invalid, skip handling input.
@@ -122,7 +122,7 @@ void update_frequency(const KnobStates q, float *step, float *freq){
             *step = CLAMP(MIN_FREQ_STEP, newStep, MAX_FREQ_STEP);
             
             //reverse the direction when either extreme is met
-            if((*step == MIN_FREQ_STEP) || (*step == MAX_FREQ_STEP)){
+            if((*step <= MIN_FREQ_STEP) || (*step >= MAX_FREQ_STEP)){
                 *step *= -1;
             }
 
@@ -150,7 +150,7 @@ void update_dutyCycle(const KnobStates q, float *step, float *dc){
             break;
         case pressed:
             newStep += DC_STEP;
-            if((newStep == MIN_DC_STEP) || (newStep == MAX_DC_STEP)){
+            if((newStep <= MIN_DC_STEP) || (newStep >= MAX_DC_STEP)){
                 newStep *= -1;
             }
 
@@ -182,7 +182,7 @@ void update_deltaTime(const KnobStates q, int32_t *step, uint32_t *dt){
             newStep += DT_STEP;
             newStep = CLAMP(MIN_DT_STEP, newStep, MAX_DT_STEP);
 
-            if((newStep == MIN_DT_STEP) || (newStep == MAX_DT_STEP)){
+            if((newStep <= MIN_DT_STEP) || (newStep >= MAX_DT_STEP)){
                 newStep *= -1;
             }
 

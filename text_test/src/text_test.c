@@ -22,6 +22,7 @@
 #include "system_time/timx_utils.h"
 #include "devices/st7735s.h"
 #include "fonts/minecraftia.h"
+#include <string.h>
 
 #define CS_SET (GPIO_BSRR_BS6)
 #define CS_RESET (GPIO_BSRR_BR6)
@@ -41,7 +42,7 @@
 #define RUN_SPI_ERR_LED_HIGH (GPIOA->BSRR = GPIO_BSRR_BS8)
 #define RUN_SPI_ERR_LED_low (GPIOA->BSRR = GPIO_BSRR_BR8)
 
-bool GBL_DISABLE_SPI_DMA = false; //this just lets the mcu know if it is safe to stop the dma transfer
+volatile bool GBL_SPI_DMA_BUSY = false; //this just lets the mcu know if it is safe to stop the dma transfer
 
 //initiates the pins for the display
 void init_gpioPins(void){
@@ -148,12 +149,12 @@ void init_st7735s(void){
                 
                 continue;
             case READING_DELAY1:
-                delayAmt += spi_tx_buf;
+                delayAmt += spi_tx_buf; //this will hold the lower bytes of the delay
                 currState = READING_DELAY2;
                 
                 continue;
             case READING_DELAY2:
-                delayAmt += (uint16_t)spi_tx_buf;
+                delayAmt |= (uint32_t)SET_PIN(spi_tx_buf, 8u); //holds the higher bytes
                 delay_ms(TIM6, delayAmt); //delay the amount read
                 delayAmt = 0; //reset the delay amount after the delay
                 currState = READING_CMD;
@@ -173,10 +174,12 @@ void DMA1_Channel1_IRQHandler(){
     }
 
     //on the transfer complete, let the mcu it is safe to disable the spi-dma transfer
-    GBL_DISABLE_SPI_DMA = true;
+    GBL_SPI_DMA_BUSY = false;
+    DMA1_Channel1->CCR &= ~DMA_CCR_EN;
+    spi_dma_close_transmit(SPI1, DMA1_Channel1);
 
     //clear the tcie flag
-    DMA1->IFCR &= ~DMA_IFCR_CTCIF1;
+    DMA1->IFCR = DMA_IFCR_CTCIF1;
 }
 
 int main(void){
@@ -236,7 +239,7 @@ int main(void){
     set_fontStyle(&MINECRAFTIA_STYLE); //will stay this style until the next call
     
     //render the text
-    char buffer[255];
+    char buffer[255] = {0};
     uint32_t bufSize = (uint32_t)snprintf_(buffer, sizeof(buffer), "First Text Rendered by Me!" );
     
     draw_text(1, 1, buffer, bufSize); //draw the text
@@ -251,11 +254,23 @@ int main(void){
 
     spi_dma_start_transmit(SPI1, DMA1_Channel1);
 
+    uint8_t count = 250;
     while(1){
         //check if it is safe to disable the spi
-        if(GBL_DISABLE_SPI_DMA){
-            DMA1_Channel1->CCR &= ~DMA_CCR_EN;
-            spi_dma_close_transmit(SPI1, DMA1_Channel1);
+        if(GBL_SPI_DMA_BUSY){
+            continue;
+        }else{
+            GBL_SPI_DMA_BUSY = true;
+            delay_s(TIM6, 1); //wait a second before updating the text
+
+            bufSize = (uint32_t)snprintf_(buffer, sizeof(buffer), "Outputting number: %03d", count++);
+            draw_text(1, 25, buffer, bufSize);
+            // spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
+            
+            //reactivate the spi dma transfer
+            enable_spi(SPI1);
+            dma_transfer_activate(DMA1_Channel1, false, false, true);
+            spi_dma_start_transmit(SPI1, DMA1_Channel1);
         }
     }
 
