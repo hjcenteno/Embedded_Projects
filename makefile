@@ -257,7 +257,11 @@ else
 LIB_ALL := $(sort $(patsubst $(LIB_DIR)/%.c,%,$(wildcard $(LIB_DIR)/*/*.c)))
 listlib:
 	@echo "Libraries available under $(LIB_DIR)/:"
-	@for l in $(LIB_ALL); do echo "  $$l"; done
+	@prev=; for l in $(LIB_ALL); do \
+	  d=$${l%/*}; \
+	  if [ "$$d" != "$$prev" ]; then echo "$$d/"; prev=$$d; fi; \
+	  echo "   $${l##*/}"; \
+	done
 endif
 
 .PHONY: all clean list
