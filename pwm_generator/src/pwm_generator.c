@@ -234,7 +234,7 @@ int main(void){
     delay_ms(TIM6, 500);
 
     //send ramwr command to start a continuous stream of data for the display
-    RUN_AO_HIGH;
+    RUN_AO_LOW;
     uint8_t cmd = ST7735_RAMWR;
     spi_transmit_8bit(SPI1, &cmd, sizeof(cmd));
     RUN_AO_HIGH;
@@ -244,10 +244,14 @@ int main(void){
     enable_spi(SPI1);
 
     set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB, ST7735_DIM);
-    // set_display_background(COLOR_16BIT(78, 123, 89));
-    set_display_background(ST7735_BLUE);
+    set_display_background(COLOR_16BIT(7/8, 123, 89));
+    // set_display_background(ST7735_BLUE);
     fill_display_background(0, ST7735_DIM);
-    spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
+    if(spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM) == 1){
+        RUN_SPI_ERR_LED_HIGH;
+    }else{
+        RUN_SPI_ERR_LED_low;
+    }
 
     //define the knobs
     
