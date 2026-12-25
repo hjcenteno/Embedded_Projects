@@ -22,17 +22,15 @@
         
     Frequency knob
     components | pin | peripheral
-        cs | d10 | pb6
-        reset | d12 | pa6
-        a0 | d9 | pc7
-        sda | d11  | pa7
-        sck | d13 | pa5
+        s1     | CN10.1 | pc9
+        s2     | CN10.2 | pc8
+        key    | CN10.4 | pc6
 
     Duty Cycle knob
     Components | pin | peripheral
-        s1     | CN10.12 | pa12
-        s2     | CN10.14 | pa11
-        key    | CN10.21 | pa9
+        s1     | CN7.2 | pc11
+        s2     | CN7.1 | pc10
+        key    | CN7.3 | pc12
 
     PWM Led
     Components | pin | peripheral
@@ -69,6 +67,18 @@
 #define RUN_SPI_ERR_LED_HIGH (GPIOA->BSRR = GPIO_BSRR_BS8)
 #define RUN_SPI_ERR_LED_low (GPIOA->BSRR = GPIO_BSRR_BR8)
 
+#define FREQ_STEP (0.1f)
+#define MAX_FREQ_STEP (100.0f)
+#define MIN_FREQ_STEP (-100.0f)
+#define MIN_FREQ (1.0f)
+#define MAX_FREQ (10000.0f)
+#define INITIAL_FREQ (1000u)
+
+#define DC_STEP (0.1f) //how much each turn of the knob adds to the dc
+#define MAX_DC_STEP (1.0f)
+#define MIN_DC_STEP (-1.0f)
+#define INITIAL_DC (50.0f)
+
 //initiates the pins for the display and the pwm signal
 void init_gpioPins(void){
     //activate the peripherals
@@ -80,7 +90,11 @@ void init_gpioPins(void){
         GPIO_MODER_MODE8 | GPIO_MODER_MODE10
     );
     GPIOB->MODER &= ~(GPIO_MODER_MODE6);
-    GPIOC->MODER &= ~(GPIO_MODER_MODE7);
+    GPIOC->MODER &= ~(
+        GPIO_MODER_MODE7 | GPIO_MODER_MODE9 | GPIO_MODER_MODE8 | 
+        GPIO_MODER_MODE6 | GPIO_MODER_MODE10 | GPIO_MODER_MODE11 | 
+        GPIO_MODER_MODE12
+    );
 
     //cs will be idle high. CS low enables the display's chip
     GPIOB->PUPDR &= ~GPIO_PUPDR_PUPD6;
@@ -93,8 +107,20 @@ void init_gpioPins(void){
     RUN_RESET_HIGH; //set the reset to high so the display doesn't reset
 
     //going to default A0 to being active high as low indicates a command to be sent through spi
-    GPIOC->PUPDR &= ~GPIO_PUPDR_PUPD7;
-    GPIOC->PUPDR |= GPIO_PUPDR_PUPD7_0; //set A0 to pull up for active high
+    // GPIOC->PUPDR &= ~GPIO_PUPDR_PUPD7;
+    // GPIOC->PUPDR |= GPIO_PUPDR_PUPD7_0; //set A0 to pull up for active high
+    
+    //eack knob's key, s1, s2 are pull ups
+    GPIOC->PUPDR &= ~(
+        GPIO_PUPDR_PUPD9 | GPIO_PUPDR_PUPD8 | GPIO_PUPDR_PUPD6 |
+        GPIO_PUPDR_PUPD10 | GPIO_PUPDR_PUPD11 | GPIO_PUPDR_PUPD12 | 
+        GPIO_PUPDR_PUPD7
+    );
+    GPIOC->PUPDR |= (
+        GPIO_PUPDR_PUPD9_0 | GPIO_PUPDR_PUPD8_0 | GPIO_PUPDR_PUPD6_0 |
+        GPIO_PUPDR_PUPD10_0 | GPIO_PUPDR_PUPD11_0 | GPIO_PUPDR_PUPD12_0 |
+        GPIO_PUPDR_PUPD7_0
+    );
     RUN_AO_HIGH;
 
     RUN_SPI_ERR_LED_low;
@@ -200,6 +226,111 @@ void init_st7735s(void){
 }
 
 
+//this function will get the state of the knob and store the previous state of the s1 pin
+void update_km_state(KnobMachine *km, const uint32_t idr){
+    KnobStates currState = km->q; //get the 
+    switch (currState){
+        case idle:
+            currState = transitionFrom_idle(km, idr);
+            break;
+        case invalid:
+            currState = transitionFrom_invalid(km, idr);
+            break;
+        case pressed:
+            currState = transitionFrom_pressed(km, idr);
+            break;
+        case cw:
+            currState = transitionFrom_cw(km, idr);
+            break;
+        case ccw:
+            currState = transitionFrom_ccw(km, idr);
+            break;
+        default:
+            break;
+    }
+
+    km->q = currState;
+    km->prevS1 = KNOB_S1(idr, km->pinMasks) != 0;
+}
+
+/**On idle or invalid, skip handling input.
+ * On pressed, the step is incremented then decrement in an oscilating pattern
+ * On cw, increment the field by its step
+ * On ccw, decrement the field by its step
+ */
+void update_frequency(const KnobStates q, float *step, float *freq){
+    float newFreq = *freq; //avoid directly updating the parameter
+    float newStep = *step;
+    switch(q){
+        case idle:
+        case invalid:
+            break;
+        case pressed:
+            newStep += FREQ_STEP;
+            *step = CLAMP(MIN_FREQ_STEP, newStep, MAX_FREQ_STEP);
+            
+            //reverse the direction when either extreme is met
+            if((*step <= MIN_FREQ_STEP) || (*step >= MAX_FREQ_STEP)){
+                *step *= -1;
+            }
+
+            break;
+        case cw:
+            newFreq += *step;
+            // *freq = CLAMP(MIN_FREQ, newFreq, MAX_FREQ);
+            break;
+        case ccw:
+            newFreq -= *step;
+            // *freq = CLAMP(MIN_FREQ, newFreq, MAX_FREQ);
+            break;
+        default:
+            break;
+    }
+
+    newFreq = CLAMP(MIN_FREQ, newFreq, MAX_FREQ);
+    if((int32_t)newFreq == 0){
+        newFreq += 1.0f;
+    }
+
+    *freq = newFreq;
+}
+
+void update_dutyCycle(const KnobStates q, float *step, float *dc){
+    float newDc = *dc;
+    float newStep = *step;
+
+    switch(q){
+        case idle:
+        case invalid:
+            break;
+        case pressed:
+            newStep += DC_STEP;
+            if((newStep <= MIN_DC_STEP) || (newStep >= MAX_DC_STEP)){
+                newStep *= -1;
+            }
+
+            *step = newStep;
+            break;
+        case cw:
+            newDc += *step;
+            *dc = CLAMP(MIN_DC_PERCENT, newDc, MAX_DC_PERCENT);
+            break;
+        case ccw:
+            newDc -= *step;
+            *dc = CLAMP(MIN_DC_PERCENT, newDc, MAX_DC_PERCENT);
+            break;
+        default:
+            break;
+    }
+}
+
+//temporary struct for the uart
+static struct{
+    float freq;
+    float dutyCycle;
+}pwm_generator;
+
+
 int main(void){
     //initialize the mcu stuff
     //use the 24 Mhz HSE as the system clock
@@ -225,8 +356,8 @@ int main(void){
     uint32_t pwm_mask = (TIM_CCMR2_OC4PE | SET_PIN(0b110, TIM_CCMR2_OC4M_Pos));
     uint32_t ccer_mask = TIM_CCER_CC4E;
     cfgr_tim_ccmr2(TIM2, pwm_mask, ccer_mask);
-    tim_setup_pwm(TIM2, 1000); //1000 hz frequency
-    TIM2->CCR4 = update_pwm_dutyCycle(TIM2, 5); //target a duty cycle of 50%
+    tim_setup_pwm(TIM2, INITIAL_FREQ); //1000 hz frequency
+    TIM2->CCR4 = update_pwm_dutyCycle(TIM2, INITIAL_DC); //target a duty cycle of 50%
     
     //run the display init commands
     RUN_CS_LOW;
@@ -244,7 +375,7 @@ int main(void){
     enable_spi(SPI1);
 
     set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB, ST7735_DIM);
-    set_display_background(COLOR_16BIT(7/8, 123, 89));
+    set_display_background(COLOR_16BIT(117, 132, 135));
     // set_display_background(ST7735_BLUE);
     fill_display_background(0, ST7735_DIM);
     if(spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM) == 1){
@@ -252,8 +383,25 @@ int main(void){
     }else{
         RUN_SPI_ERR_LED_low;
     }
+    disable_spi(SPI1); //temporary as the above is the only use of spi for the moment
 
     //define the knobs
+    KnobMachine freqKnob = {0};
+    KnobMachine dcKnob = {0};
+
+    //recall that each pin lives on GPIOC
+    freqKnob.pinMasks |= (
+        SET_PIN(9, S1_POS) |
+        SET_PIN(8, S2_POS) |
+        SET_PIN(6, KEY_POS) 
+    );
+
+    dcKnob.pinMasks |= (
+        SET_PIN(11, S1_POS) |
+        SET_PIN(10, S2_POS) |
+        SET_PIN(12, KEY_POS) 
+    );
+
     
     /*
         main loop:
@@ -261,6 +409,36 @@ int main(void){
             -create the pwm signal
             -send the values through uart
     */
+    float freqStep = FREQ_STEP;
+    float dcStep = DC_STEP;
+    float freq = (float)TIM2->ARR;
+    float dutyCycle = 0;
+
+    while(1){
+        const uint32_t c_idr = ~GPIOC->IDR; //flipping the bits as 0 is logic high beacuse of the PU resistors
+
+        //get the state of each knob
+        update_km_state(&freqKnob, c_idr);
+        update_km_state(&dcKnob, c_idr);
+
+        //continue if state is idle or invalid
+        if(
+            ((freqKnob.q == idle) || (freqKnob.q == invalid)) &&
+            ((dcKnob.q == idle) || (dcKnob.q == invalid))
+        ){
+            continue;
+        }
+
+        update_frequency(freqKnob.q, &freqStep, &freq);
+        update_dutyCycle(dcKnob.q, &dcStep, &dutyCycle);
+
+        TIM2->ARR = (uint32_t)freq; //uodate frequency will ensure the freq is not 0
+        TIM2->CCR4 = update_pwm_dutyCycle(TIM2, dutyCycle);
+        pwm_generator.freq = freq;
+        pwm_generator.dutyCycle = dutyCycle;
+        
+        client_transmit(TO_BYTE_ARRAY(pwm_generator), sizeof(pwm_generator));
+    }
 
     return 0;
 }
