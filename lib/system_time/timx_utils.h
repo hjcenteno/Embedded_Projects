@@ -54,6 +54,16 @@ int init_GP_tim(TIM_TypeDef *timX); //sets up the general purpose timer: tim 2/3
 int cfgr_tim_ccmr1(TIM_TypeDef *timX, const uint32_t io_ccrmr_msk, const uint32_t ccer_msk); //initiates channels 1/2 for the tim, caller defines what they want with the mask
 int cfgr_tim_ccmr2(TIM_TypeDef *timX, const uint32_t io_ccrmr_msk, const uint32_t ccer_msk); //initiates channels 3/4 for the tim, caller defines what they want with the mask
 
+//write the freq in the arr and the ccrx, so the pwm signal has a duty cycle of 100%
+static inline void tim_setup_pwm(TIM_TypeDef *timX, const uint32_t freq){
+    if(timX == NULL){
+        return;
+    }
+
+    timX->ARR = freq;
+    timX->CR1 |= TIM_CR1_ARPE;
+    timX->EGR |= TIM_EGR_UG;
+}
 uint32_t update_pwm_dutyCycle(const TIM_TypeDef *timX, float target_dc); //takes in a target percentage for the duty cycle to set the value for the channel
 
 static inline uint32_t getTime(const TIM_TypeDef *timX){ //gets the value of the cnt register of timX, 0 on error
