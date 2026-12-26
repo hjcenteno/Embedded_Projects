@@ -7,10 +7,9 @@
         encodes. The values of the signal will be displayed on a tft 160 x 128 display in 16bit color
         through SPI. 
 
-    Version 0.1:
+    Version 0.2:
         This version relies entirely on the cpu to do everything at first.
-        Going to have it send the values through UART first and the display to have
-        some background
+        Working on displaying the values on the display
 
     Display:
     Components | pin | peripheral
@@ -362,21 +361,6 @@ int main(void){
     spi_transmit_8bit(SPI1, &cmd, sizeof(cmd));
     RUN_AO_HIGH;
 
-    //draw some background for now
-    set_spi_dataSize(SPI1, true); //sending 16 bit colors
-    enable_spi(SPI1);
-
-    set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB, ST7735_DIM);
-    set_display_background(COLOR_16BIT(117, 132, 135));
-    // set_display_background(ST7735_BLUE);
-    fill_display_background(0, ST7735_DIM);
-    if(spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM) == 1){
-        RUN_SPI_ERR_LED_HIGH;
-    }else{
-        RUN_SPI_ERR_LED_low;
-    }
-    disable_spi(SPI1); //temporary as the above is the only use of spi for the moment
-
     //define the knobs
     KnobMachine freqKnob = {0};
     KnobMachine dcKnob = {0};
@@ -405,6 +389,28 @@ int main(void){
     float freq = (float)INITIAL_FREQ;
     float dutyCycle = INITIAL_DC;
 
+    //draw some background for now
+    set_spi_dataSize(SPI1, true); //sending 16 bit colors
+    enable_spi(SPI1);
+
+    set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB, ST7735_DIM);
+    set_display_background(COLOR_16BIT(117, 132, 135));
+    // set_display_background(ST7735_BLUE);
+    fill_display_background(0, ST7735_DIM);
+    char buffer[255] = {0};
+    Fixed freq_fixed = float_to_fixed(freq);
+    Fixed dc_fixed = float_to_fixed(dutyCycle);
+    uint32_t bufSize = (uint32_t)snprintf_(
+        buffer, sizeof(buffer), 
+        "Pulse Width Signal Generator\nFrequency: %05d.%02d\nDuty Cycle: %05d.%02d", 
+        freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction
+    );
+
+    set_fontStyle(&MINECRAFTIA_STYLE);
+    draw_text(1, 1, buffer, bufSize);
+    spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
+    disable_spi(SPI1);
+
     while(1){
         const uint32_t c_idr = ~GPIOC->IDR; //flipping the bits as 0 is logic high beacuse of the PU resistors
 
@@ -426,11 +432,11 @@ int main(void){
         TIM2->ARR = (uint32_t)freq; //uodate frequency will ensure the freq is not 0
         TIM2->CCR4 = update_pwm_dutyCycle(TIM2, dutyCycle);
         TIM2->CR1 |= TIM_CR1_ARPE;
-        pwm_generator.freq = freq;
-        pwm_generator.dutyCycle = dutyCycle;
+        // pwm_generator.freq = freq;
+        // pwm_generator.dutyCycle = dutyCycle;
+        // client_transmit(TO_BYTE_ARRAY(pwm_generator), sizeof(pwm_generator));
 
-        
-        client_transmit(TO_BYTE_ARRAY(pwm_generator), sizeof(pwm_generator));
+
     }
 
     return 0;
