@@ -431,7 +431,6 @@ int main(void){
 
         
         client_transmit(TO_BYTE_ARRAY(pwm_generator), sizeof(pwm_generator));
-        delay_us(TIM6, 2000);
     }
 
     return 0;

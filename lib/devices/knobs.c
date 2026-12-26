@@ -86,24 +86,6 @@ KnobStates transitionFrom_cw(const KnobMachine *km, const uint32_t idr){
         return idle;
     }
 
-    //cw to invalid: key
-    if(KNOB_KEY(idr, km->pinMasks)){
-        return invalid;
-    }
-
-    //cw to ccw: s2(!prevS1)
-    if((KNOB_S2(idr, km->pinMasks)) && !(km->prevS1)){
-        return ccw;
-    }
-
-    //cw to cw: s1(!s2) + !s1(s2)(prevs1)
-    if(
-        ((KNOB_S1(idr, km->pinMasks)) && !(KNOB_S2(idr, km->pinMasks))) || 
-        (!(KNOB_S1(idr, km->pinMasks)) && (KNOB_S2(idr, km->pinMasks)) && (km->prevS1))
-    ){
-        return cw;
-    }
-
     return invalid;
 }
 
@@ -118,22 +100,6 @@ KnobStates transitionFrom_ccw(const KnobMachine *km, const uint32_t idr){
     //ccw to invalid: key
     if(KNOB_KEY(idr, km->pinMasks)){
         return invalid;
-    }
-
-    //ccw to cw: s1(s2) + !s2(s1)(prevS1)
-    if(
-        ((KNOB_S1(idr, km->pinMasks)) && (KNOB_S2(idr, km->pinMasks))) ||
-        (!(KNOB_S2(idr, km->pinMasks)) && (KNOB_S1(idr, km->pinMasks)) && (km->prevS1))
-    ){
-        return cw;
-    }
-
-    //ccw to ccw: s2(!s1) + s2(!prevS1)
-    if(
-        ((KNOB_S2(idr, km->pinMasks)) && !(KNOB_S1(idr, km->pinMasks))) ||
-        ((KNOB_S2(idr, km->pinMasks)) && !(km->prevS1))
-    ){
-       return ccw; 
     }
 
     return invalid;
