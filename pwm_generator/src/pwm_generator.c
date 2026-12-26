@@ -67,7 +67,7 @@
 #define RUN_SPI_ERR_LED_HIGH (GPIOA->BSRR = GPIO_BSRR_BS8)
 #define RUN_SPI_ERR_LED_low (GPIOA->BSRR = GPIO_BSRR_BR8)
 
-#define FREQ_STEP (0.1f)
+#define FREQ_STEP (10.0f)
 #define MAX_FREQ_STEP (100.0f)
 #define MIN_FREQ_STEP (-100.0f)
 #define MIN_FREQ (1.0f)
@@ -75,8 +75,8 @@
 #define INITIAL_FREQ (1000u)
 
 #define DC_STEP (0.1f) //how much each turn of the knob adds to the dc
-#define MAX_DC_STEP (1.0f)
-#define MIN_DC_STEP (-1.0f)
+#define MAX_DC_STEP (10.0f)
+#define MIN_DC_STEP (-10.0f)
 #define INITIAL_DC (50.0f)
 
 //initiates the pins for the display and the pwm signal
@@ -277,22 +277,15 @@ void update_frequency(const KnobStates q, float *step, float *freq){
             break;
         case cw:
             newFreq += *step;
-            // *freq = CLAMP(MIN_FREQ, newFreq, MAX_FREQ);
+            *freq = CLAMP(MIN_FREQ, newFreq, MAX_FREQ);
             break;
         case ccw:
             newFreq -= *step;
-            // *freq = CLAMP(MIN_FREQ, newFreq, MAX_FREQ);
+            *freq = CLAMP(MIN_FREQ, newFreq, MAX_FREQ);
             break;
         default:
             break;
     }
-
-    newFreq = CLAMP(MIN_FREQ, newFreq, MAX_FREQ);
-    if((int32_t)newFreq == 0){
-        newFreq += 1.0f;
-    }
-
-    *freq = newFreq;
 }
 
 void update_dutyCycle(const KnobStates q, float *step, float *dc){
@@ -329,7 +322,6 @@ static struct{
     float freq;
     float dutyCycle;
 }pwm_generator;
-
 
 int main(void){
     //initialize the mcu stuff
@@ -402,7 +394,6 @@ int main(void){
         SET_PIN(12, KEY_POS) 
     );
 
-    
     /*
         main loop:
             -get the knob inputs
@@ -411,8 +402,8 @@ int main(void){
     */
     float freqStep = FREQ_STEP;
     float dcStep = DC_STEP;
-    float freq = (float)TIM2->ARR;
-    float dutyCycle = 0;
+    float freq = (float)INITIAL_FREQ;
+    float dutyCycle = INITIAL_DC;
 
     while(1){
         const uint32_t c_idr = ~GPIOC->IDR; //flipping the bits as 0 is logic high beacuse of the PU resistors
@@ -434,10 +425,13 @@ int main(void){
 
         TIM2->ARR = (uint32_t)freq; //uodate frequency will ensure the freq is not 0
         TIM2->CCR4 = update_pwm_dutyCycle(TIM2, dutyCycle);
+        TIM2->CR1 |= TIM_CR1_ARPE;
         pwm_generator.freq = freq;
         pwm_generator.dutyCycle = dutyCycle;
+
         
         client_transmit(TO_BYTE_ARRAY(pwm_generator), sizeof(pwm_generator));
+        delay_us(TIM6, 2000);
     }
 
     return 0;
