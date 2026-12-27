@@ -178,9 +178,12 @@ jobs:
                  -Ilib \
                  $HDR_INCLUDES \
                  $GCC_IDIRAFTER \
-                 -DSTM32G474xx --target=arm-none-eabi \
-                 -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard \
-              || status=1
+                    -DSTM32G474xx --target=arm-none-eabi \
+                    -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard \
+                    -std=gnu23 \
+                    -U__INT32_TYPE__ "-D__INT32_TYPE__=long int" \
+                    -U__UINT32_TYPE__ "-D__UINT32_TYPE__=long unsigned int" \
+                  || status=1
           done
           exit $status
 
