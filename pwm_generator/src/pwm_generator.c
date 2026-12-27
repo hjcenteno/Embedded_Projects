@@ -63,8 +63,8 @@
 #define RUN_AO_HIGH (GPIOC->BSRR = A0_SET)
 #define RUN_AO_LOW (GPIOC->BSRR = A0_RESET)
 
-#define RUN_SPI_ERR_LED_HIGH (GPIOA->BSRR = GPIO_BSRR_BS8)
-#define RUN_SPI_ERR_LED_low (GPIOA->BSRR = GPIO_BSRR_BR8)
+#define RUN_GBL_ERR_LED_HIGH (GPIOA->BSRR = GPIO_BSRR_BS8)
+#define RUN_GBL_ERR_LED_low (GPIOA->BSRR = GPIO_BSRR_BR8)
 
 #define FREQ_STEP (10.0f)
 #define MAX_FREQ_STEP (100.0f)
@@ -122,7 +122,7 @@ void init_gpioPins(void){
     );
     RUN_AO_HIGH;
 
-    RUN_SPI_ERR_LED_low;
+    RUN_GBL_ERR_LED_low;
 
     //CS, Reset, and A0 set up as general output
     GPIOA->MODER |= (GPIO_MODER_MODE6_0 | GPIO_MODER_MODE8_0); //reset and the err led
@@ -176,9 +176,9 @@ void init_st7735s(void){
             case READING_CMD: //set the a0 low
                 RUN_AO_LOW; //sending a command
                 if(spi_transmit_8bit(SPI1, &spi_tx_buf, sizeof(spi_tx_buf)) == 1){
-                    RUN_SPI_ERR_LED_HIGH;
+                    RUN_GBL_ERR_LED_HIGH;
                 }else{
-                    RUN_SPI_ERR_LED_low;
+                    RUN_GBL_ERR_LED_low;
                 }
 
                 // client_transmit(&spi_tx_buf, sizeof(spi_tx_buf));
@@ -196,9 +196,9 @@ void init_st7735s(void){
                 // client_transmit(&spi_tx_buf, sizeof(spi_tx_buf));
                 // spi_transmit_8bit(SPI1, &spi_tx_buf, sizeof(spi_tx_buf));
                 if(spi_transmit_8bit(SPI1, &spi_tx_buf, sizeof(spi_tx_buf)) == 1){
-                    RUN_SPI_ERR_LED_HIGH;
+                    RUN_GBL_ERR_LED_HIGH;
                 }else{
-                    RUN_SPI_ERR_LED_low;
+                    RUN_GBL_ERR_LED_low;
                 }
 
                 if((--argc) == 0){
@@ -403,12 +403,16 @@ int main(void){
     float_to_fixed(freq, &freq_fixed);
     float_to_fixed(dutyCycle, &dc_fixed);
 
-    uint32_t bufSize = (uint32_t)snprintf_(
-        buffer, sizeof(buffer), 
-        "Pulse Width Signal\nGenerator\nFrequency: %05ld.%02lu\nDuty Cycle: %05ld.%02lu", 
-        freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction
-    );
+    // uint32_t bufSize = (uint32_t)snprintf_(
+    //     buffer, sizeof(buffer), 
+    //     "Pulse Width Signal\nGenerator\nFrequency: %05ld.%02lu\nDuty Cycle: %05ld.%02lu", 
+    //     freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction
+    // );
 
+    uint32_t bufSize = (uint32_t)snprintf_(
+        buffer, sizeof(buffer),
+        "Pulse Width Signal"
+    );
     set_fontStyle(&MINECRAFTIA_STYLE);
     draw_text(1, 1, buffer, bufSize);
     spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
