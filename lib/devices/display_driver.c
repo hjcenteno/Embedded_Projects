@@ -464,6 +464,21 @@ void draw_text(const uint16_t x, const uint16_t y, const char* buffer, const uin
     uint32_t charY = y;
     for(uint32_t i = 0; i < bufSize; i++){
         char c = buffer[i];
+
+        //handle the special characters
+        switch(c){
+            case '\0':
+                break;
+            
+            case '\n':
+                //do the thing that typewriters do when it moves its cursor
+                charY += (uint32_t)(charHeight + GLOBAL_SYTLE.padding);
+                charX = x;
+                continue;
+            default:
+                break;
+        }
+
         if((c < firstChar) || (c > lastChar)){
             c = '?'; //what is that char?
         }
@@ -485,4 +500,19 @@ void draw_text(const uint16_t x, const uint16_t y, const char* buffer, const uin
         draw_char((uint16_t)charX, (uint16_t)charY, c);
         charX += charWidth;
     }
+}
+
+/*
+    converts the passed in floats to become the fixed representation of the number.
+    If the float is to big to be drawn to the screen, just send that number through some
+    other protocol. The MAX precision supported is 5 points, so deal with it
+*/
+int float_to_fixed(float toBeFixed, Fixed *beenFixed){
+    //to get the fraction, the whole must disappear    
+    int32_t whole = (int32_t)toBeFixed;
+    float fraction = toBeFixed  - (float)whole;
+    beenFixed->whole = whole;
+    beenFixed->fraction = (uint32_t)(fraction * 100000);
+    
+    return 0;
 }

@@ -398,11 +398,14 @@ int main(void){
     // set_display_background(ST7735_BLUE);
     fill_display_background(0, ST7735_DIM);
     char buffer[255] = {0};
-    Fixed freq_fixed = float_to_fixed(freq);
-    Fixed dc_fixed = float_to_fixed(dutyCycle);
+    Fixed freq_fixed = {0};
+    Fixed dc_fixed = {0};
+    float_to_fixed(freq, &freq_fixed);
+    float_to_fixed(dutyCycle, &dc_fixed);
+
     uint32_t bufSize = (uint32_t)snprintf_(
         buffer, sizeof(buffer), 
-        "Pulse Width Signal Generator\nFrequency: %05d.%02d\nDuty Cycle: %05d.%02d", 
+        "Pulse Width Signal\nGenerator\nFrequency: %05ld.%02lu\nDuty Cycle: %05ld.%02lu", 
         freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction
     );
 
