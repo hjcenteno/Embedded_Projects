@@ -400,8 +400,8 @@ int main(void){
     char buffer[255] = {0};
     Fixed freq_fixed = {0};
     Fixed dc_fixed = {0};
-    float_to_fixed(freq, &freq_fixed);
-    float_to_fixed(dutyCycle, &dc_fixed);
+    Fixed freqStep_fixed = {0};
+    Fixed dcStep_fixed = {0};
 
     // uint32_t bufSize = (uint32_t)snprintf_(
     //     buffer, sizeof(buffer), 
@@ -414,9 +414,15 @@ int main(void){
         "Pulse Width Signal"
     );
     set_fontStyle(&MINECRAFTIA_STYLE);
-    draw_text(1, 1, buffer, bufSize);
+    draw_text(20, 3, buffer, bufSize);
+    
+    bufSize = (uint32_t)snprintf_(
+        buffer, sizeof(buffer),
+        "generator"
+    );
+    set_fontStyle(&MINECRAFTIA_STYLE);
+    draw_text(35, 16, buffer, bufSize);
     spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
-    disable_spi(SPI1);
 
     while(1){
         const uint32_t c_idr = ~GPIOC->IDR; //flipping the bits as 0 is logic high beacuse of the PU resistors
@@ -443,7 +449,26 @@ int main(void){
         // pwm_generator.dutyCycle = dutyCycle;
         // client_transmit(TO_BYTE_ARRAY(pwm_generator), sizeof(pwm_generator));
 
-
+        //convert the frequency and duty cycle to be fixed
+        float_to_fixed(freq, &freq_fixed);
+        float_to_fixed(dutyCycle, &dc_fixed);
+        float_to_fixed(freqStep, &freqStep_fixed);
+        float_to_fixed(dcStep, &dcStep_fixed);
+        freq_fixed.fraction = freq_fixed.fraction / 1000; //2 point precision
+        dc_fixed.fraction = dc_fixed.fraction / 1000;
+        freqStep_fixed.fraction = freq_fixed.fraction / 1000; //2 point precision
+        dcStep_fixed.fraction = dc_fixed.fraction / 1000;
+        
+        //display that information
+        bufSize = (uint32_t)snprintf_(
+            buffer, sizeof(buffer),
+            "Frequency: %05ld.%.2lu\nDuty Cycle: %05ld.%.2lu"
+            "\nFrequency step:\n%05ld.%.2lu\nDuty Cycle Step:\n%05ld.%.2lu",
+            freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction,
+            freqStep_fixed.whole, freqStep_fixed.fraction, dcStep_fixed.whole, dcStep_fixed.fraction
+        );
+        draw_text(3, 42, buffer, bufSize);
+        spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
     }
 
     return 0;
