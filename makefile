@@ -150,7 +150,7 @@ ifeq ($(PROJECT_NAME),)
 endif
 	mkdir -p $(PROJECT_NAME)
 	mkdir -p $(PROJECT_NAME)/src
-	printf '/*\n    Author: Henry Centeno\n    Description:\n*/\n' > $(PROJECT_NAME)/src/$(PROJECT_NAME).c
+	printf '/*\n    Author: Henry Centeno\n    Description:\n*/\n\n#include "common_includes/common_includes.h"\n\nint main(void){\n	return 0;\n}' > $(PROJECT_NAME)/src/$(PROJECT_NAME).c
 	code $(PROJECT_NAME)/src/$(PROJECT_NAME).c
 
 # Disable make's built-in implicit rules/variables -- same reasoning as
@@ -257,7 +257,11 @@ else
 LIB_ALL := $(sort $(patsubst $(LIB_DIR)/%.c,%,$(wildcard $(LIB_DIR)/*/*.c)))
 listlib:
 	@echo "Libraries available under $(LIB_DIR)/:"
-	@for l in $(LIB_ALL); do echo "  $$l"; done
+	@prev=; for l in $(LIB_ALL); do \
+	  d=$${l%/*}; \
+	  if [ "$$d" != "$$prev" ]; then echo "$$d/"; prev=$$d; fi; \
+	  echo "   $${l##*/}"; \
+	done
 endif
 
 .PHONY: all clean list

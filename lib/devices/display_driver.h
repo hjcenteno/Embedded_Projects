@@ -41,11 +41,16 @@ typedef struct font_style_t{
     // uint8_t textSize;
 } FontStyle;
 
+typedef struct fixed_t{
+    int32_t whole;
+    uint32_t fraction;
+}Fixed;
+
 int set_fontStyle(const FontStyle *style);
+int float_to_fixed(float toBeFixed, Fixed *beenFixed); 
 
 //set up the globals for the display driver, the internals will be private to the user
 int set_display_window(const uint16_t height, const uint16_t width, uint16_t *fb, const uint16_t fb_len);
-void set_display_fontStyle(const uint8_t textSize, const uint16_t color, const uint8_t *font);
 void set_display_background(const uint16_t color);
 void fill_display_background(const uint16_t idx, const uint16_t writeLen);
 
