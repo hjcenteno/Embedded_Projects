@@ -5,6 +5,20 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "Debug STM32 (auto: board or QEMU)",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/${input:projectName}/bin/${input:projectName}.elf",
+            "request": "launch",
+            "type": "cortex-debug",
+            "servertype": "external",
+            "gdbTarget": "localhost:3333",
+            "gdbPath": "gdb-multiarch",
+            "device": "STM32G474RE",
+            "runToEntryPoint": "main",
+            "preLaunchTask": "Build and start debug server",
+            "postDebugTask": "Stop debug server"
+        },
+        {
             "name": "Debug STM32 project",
             "cwd": "${workspaceFolder}",
             "executable": "${workspaceFolder}/${input:projectName}/bin/${input:projectName}.elf",
