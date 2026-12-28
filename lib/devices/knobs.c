@@ -42,6 +42,18 @@ KnobStates transitionFrom_idle(const KnobMachine *km, const uint32_t idr){
     ){
         return ccw;
     }
+    // if(
+    //     ((KNOB_S1(idr, km->pinMasks)) && !(KNOB_S2(idr, km->pinMasks))) //s1(!s2)
+    // ){
+    //     return cw;
+    // }
+
+    // //idle to ccw: !prevS1(s2) + !s1(s2)
+    // if(
+    //     (!(KNOB_S1(idr, km->pinMasks)) && (KNOB_S2(idr, km->pinMasks)))
+    // ){
+    //     return ccw;
+    // }
 
     //idle to idle: !key(!s1)(!s2)
     if(!KNOB_KEY(idr, km->pinMasks) && !KNOB_S1(idr, km->pinMasks) && !KNOB_S2(idr, km->pinMasks)){
@@ -86,7 +98,11 @@ KnobStates transitionFrom_cw(const KnobMachine *km, const uint32_t idr){
         return idle;
     }
 
-    return invalid;
+    if(KNOB_KEY(idr, km->pinMasks)){
+        return invalid;
+    }
+
+    return cw;
 }
 
 KnobStates transitionFrom_ccw(const KnobMachine *km, const uint32_t idr){
@@ -97,10 +113,9 @@ KnobStates transitionFrom_ccw(const KnobMachine *km, const uint32_t idr){
         return idle;
     }
 
-    //ccw to invalid: key
     if(KNOB_KEY(idr, km->pinMasks)){
         return invalid;
     }
 
-    return invalid;
+    return ccw;
 }

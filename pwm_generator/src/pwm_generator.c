@@ -316,12 +316,6 @@ void update_dutyCycle(const KnobStates q, float *step, float *dc){
     }
 }
 
-//temporary struct for the uart
-static struct{
-    float freq;
-    float dutyCycle;
-}pwm_generator;
-
 int main(void){
     //initialize the mcu stuff
     //use the 24 Mhz HSE as the system clock
@@ -456,14 +450,14 @@ int main(void){
         float_to_fixed(dcStep, &dcStep_fixed);
         freq_fixed.fraction = freq_fixed.fraction / 1000; //2 point precision
         dc_fixed.fraction = dc_fixed.fraction / 1000;
-        freqStep_fixed.fraction = freq_fixed.fraction / 1000; //2 point precision
-        dcStep_fixed.fraction = dc_fixed.fraction / 1000;
+        freqStep_fixed.fraction = freqStep_fixed.fraction / 1000; //2 point precision
+        dcStep_fixed.fraction = dcStep_fixed.fraction / 1000;
         
         //display that information
         bufSize = (uint32_t)snprintf_(
             buffer, sizeof(buffer),
-            "Frequency: %05ld.%.2lu\nDuty Cycle: %05ld.%.2lu"
-            "\nFrequency step:\n%05ld.%.2lu\nDuty Cycle Step:\n%05ld.%.2lu",
+            "Frequency: %05ld.%.2lu\nDuty Cycle: %05ld.%02lu"
+            "\nFrequency step:\n%05ld.%.2lu\nDuty Cycle Step:\n%05ld.%02lu",
             freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction,
             freqStep_fixed.whole, freqStep_fixed.fraction, dcStep_fixed.whole, dcStep_fixed.fraction
         );
