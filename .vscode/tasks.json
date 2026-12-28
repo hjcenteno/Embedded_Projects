@@ -44,6 +44,31 @@
             "label": "Stop QEMU",
             "type": "shell",
             "command": "pkill qemu-system-arm || true"
+        },
+        {
+            "label": "Start debug server",
+            "type": "shell",
+            "command": "./.vscode/debug_server.sh ${input:projectName}",
+            "options": { "cwd": "${workspaceFolder}" },
+            "isBackground": true,
+            "problemMatcher": {
+                "pattern": { "regexp": "^__never_matches__$" },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^__never_matches__$",
+                    "endsPattern": "QEMU ready|Listening on port 3333 for gdb"
+                }
+            }
+        },
+        {
+            "label": "Build and start debug server",
+            "dependsOrder": "sequence",
+            "dependsOn": ["Build project", "Start debug server"]
+        },
+        {
+            "label": "Stop debug server",
+            "type": "shell",
+            "command": "pkill -x openocd; pkill -x qemu-system-arm; true"
         }
     ],
     "inputs": [
