@@ -468,7 +468,7 @@ void draw_text(const uint16_t x, const uint16_t y, const char* buffer, const uin
         //handle the special characters
         switch(c){
             case '\0':
-                break;
+                return;
             
             case '\n':
                 //do the thing that typewriters do when it moves its cursor
