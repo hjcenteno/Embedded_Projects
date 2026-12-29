@@ -397,12 +397,6 @@ int main(void){
     Fixed freqStep_fixed = {0};
     Fixed dcStep_fixed = {0};
 
-    // uint32_t bufSize = (uint32_t)snprintf_(
-    //     buffer, sizeof(buffer), 
-    //     "Pulse Width Signal\nGenerator\nFrequency: %05ld.%02lu\nDuty Cycle: %05ld.%02lu", 
-    //     freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction
-    // );
-
     uint32_t bufSize = (uint32_t)snprintf_(
         buffer, sizeof(buffer),
         "Pulse Width Signal"

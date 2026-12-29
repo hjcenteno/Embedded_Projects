@@ -33,8 +33,10 @@
 #define INITIAL_DC (50.0f)
 
 int main(void){
+    float freqStep = FREQ_STEP;
+    float dcStep = DC_STEP;
     float freq = (float)INITIAL_FREQ;
-    float dutyCycle = 56.378f;
+    float dutyCycle = INITIAL_DC;
 
     set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB, ST7735_DIM);
     set_display_background(COLOR_16BIT(117, 132, 135));
@@ -43,11 +45,17 @@ int main(void){
     char buffer[255] = {0};
     Fixed freq_fixed = {0};
     Fixed dc_fixed = {0};
+    Fixed freqStep_fixed = {0};
+    Fixed dcStep_fixed = {0};
     float_to_fixed(freq, &freq_fixed);
     float_to_fixed(dutyCycle, &dc_fixed);
-
-    freq_fixed.fraction = freq_fixed.fraction / 1000;
+    float_to_fixed(freqStep, &freqStep_fixed);
+    float_to_fixed(dcStep, &dcStep_fixed);
+    freq_fixed.fraction = freq_fixed.fraction / 1000; //2 point precision
     dc_fixed.fraction = dc_fixed.fraction / 1000;
+    freqStep_fixed.fraction = freqStep_fixed.fraction / 1000; //2 point precision
+    dcStep_fixed.fraction = dcStep_fixed.fraction / 1000;
+
     uint32_t bufSize = (uint32_t)snprintf_(
         buffer, sizeof(buffer),
         "Pulse Width Signal"
@@ -59,14 +67,22 @@ int main(void){
         buffer, sizeof(buffer),
         "generator"
     );
-    set_fontStyle(&MINECRAFTIA_STYLE);
     draw_text(35, 16, buffer, bufSize);
 
+    uint32_t timARR = INITIAL_FREQ;
+    uint32_t timCCR = (uint32_t)((dutyCycle * .01f) * freq);
     bufSize = (uint32_t)snprintf_(
         buffer, sizeof(buffer),
-        "Frequency: %05ld.%.2lu\nDuty Cycle: %05ld.%.2lu",
-        freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction
+        "Frequency: %05ld.%.2lu\nDuty Cycle: %05ld.%.2lu"
+        "\nFrequency step:\n%05ld.%.2lu\nDuty Cycle Step:\n%05ld.%02lu"
+        "\nTimX->ARR: %lu\nTimX->CCRx: %lu",
+        freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction,
+        freqStep_fixed.whole, freqStep_fixed.fraction, dcStep_fixed.whole, dcStep_fixed.fraction,
+        timARR, timCCR
     );
+
+    MINECRAFTIA_STYLE.padding = 4;
+    set_fontStyle(&MINECRAFTIA_STYLE);
     draw_text(3, 42, buffer, bufSize);
     spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
     disable_spi(SPI1);
