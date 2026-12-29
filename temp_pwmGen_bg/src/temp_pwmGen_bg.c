@@ -71,19 +71,32 @@ int main(void){
 
     uint32_t timARR = INITIAL_FREQ;
     uint32_t timCCR = (uint32_t)((dutyCycle * .01f) * freq);
+    
+    //print the main information
     bufSize = (uint32_t)snprintf_(
         buffer, sizeof(buffer),
-        "Frequency: %05ld.%.2lu\nDuty Cycle: %05ld.%.2lu"
-        "\nFrequency step:\n%05ld.%.2lu\nDuty Cycle Step:\n%05ld.%02lu"
-        "\nTimX->ARR: %lu\nTimX->CCRx: %lu",
-        freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction,
-        freqStep_fixed.whole, freqStep_fixed.fraction, dcStep_fixed.whole, dcStep_fixed.fraction,
+        "Frequency: %05ld.%.2lu\nDuty Cycle: %05ld.%.2lu",
+        freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction
+    );
+    draw_text(3, 35, buffer, bufSize);
+
+    //print the step buffer
+    bufSize = (uint32_t)snprintf_(
+        buffer, sizeof(buffer),
+        "Frequency step:\n%05ld.%.2lu\nDuty Cycle Step:\n%05ld.%02lu",
+        freqStep_fixed.whole, freqStep_fixed.fraction, 
+        dcStep_fixed.whole, dcStep_fixed.fraction
+    );
+    draw_text(3, 60, buffer, bufSize);
+
+    //print the tim information
+    bufSize = (uint32_t)snprintf_(
+        buffer, sizeof(buffer),
+        "TimX->ARR: %lu\nTimX->CCRx: %lu",
         timARR, timCCR
     );
+    draw_text(3, 110, buffer, bufSize);
 
-    MINECRAFTIA_STYLE.padding = 4;
-    set_fontStyle(&MINECRAFTIA_STYLE);
-    draw_text(3, 42, buffer, bufSize);
     spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
     disable_spi(SPI1);
 
