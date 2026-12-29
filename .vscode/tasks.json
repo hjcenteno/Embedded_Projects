@@ -1,8 +1,8 @@
-
 {
     "version": "2.0.0",
     "tasks": [
         {
+            // Run by hand (Ctrl+Shift+B): shows its own dropdown.
             "label": "Build project",
             "type": "shell",
             "command": "make",
@@ -16,12 +16,23 @@
             }
         },
         {
+            // Run by the debugger: builds the program already picked in the
+            // debug dropdown, without asking again.
+            "label": "Build selected project",
+            "type": "shell",
+            "command": "make",
+            "args": ["${input:selectedProject}"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
             // Starts QEMU halted (-S) with a GDB server on :3333, same command
             // as `make sim`. Runs in the background; "QEMU ready" is echoed
             // after a short delay so the debugger waits for the server.
             "label": "Start QEMU",
             "type": "shell",
-            "command": "qemu-system-arm -M netduinoplus2 -nographic -S -gdb tcp::3333 -kernel ${workspaceFolder}/${input:projectName}/bin/${input:projectName}.elf & sleep 1; echo QEMU ready; wait",
+            "command": "qemu-system-arm -M netduinoplus2 -nographic -S -gdb tcp::3333 -kernel ${workspaceFolder}/${input:selectedProject}/bin/${input:selectedProject}.elf & sleep 1; echo QEMU ready; wait",
             "options": {
                 "cwd": "${workspaceFolder}"
             },
@@ -38,7 +49,7 @@
         {
             "label": "Build and start QEMU",
             "dependsOrder": "sequence",
-            "dependsOn": ["Build project", "Start QEMU"]
+            "dependsOn": ["Build selected project", "Start QEMU"]
         },
         {
             "label": "Stop QEMU",
@@ -48,7 +59,7 @@
         {
             "label": "Start debug server",
             "type": "shell",
-            "command": "./.vscode/debug_server.sh ${input:projectName}",
+            "command": "./.vscode/debug_server.sh ${input:selectedProject}",
             "options": { "cwd": "${workspaceFolder}" },
             "isBackground": true,
             "problemMatcher": {
@@ -63,7 +74,7 @@
         {
             "label": "Build and start debug server",
             "dependsOrder": "sequence",
-            "dependsOn": ["Build project", "Start debug server"]
+            "dependsOn": ["Build selected project", "Start debug server"]
         },
         {
             "label": "Stop debug server",
@@ -73,9 +84,31 @@
     ],
     "inputs": [
         {
+            // Dropdown for running "Build project" by itself.
             "id": "projectName",
-            "type": "promptString",
-            "description": "Project folder name (must match its src/<name>.c program name)"
+            "type": "command",
+            "command": "shellCommand.execute",
+            "args": {
+                "command": "bash .vscode/list_projects.sh",
+                "cwd": "${workspaceFolder}",
+                "fieldSeparator": "|",
+                "description": "Select the program to build",
+                "taskId": "buildProject",
+                "rememberAs": "debugProject",
+                "rememberPrevious": true
+            }
+        },
+        {
+            // The last choice made in either dropdown. Never prompts.
+            "id": "selectedProject",
+            "type": "command",
+            "command": "shellCommand.execute",
+            "args": {
+                "command": "echo ${taskId:debugProject}",
+                "cwd": "${workspaceFolder}",
+                "taskId": "selectedProject",
+                "useFirstResult": true
+            }
         }
     ]
 }

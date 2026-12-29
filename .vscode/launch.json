@@ -31,7 +31,7 @@
             ],
             "device": "STM32G474RE",
             "runToEntryPoint": "main",
-            "preLaunchTask": "Build project"
+            "preLaunchTask": "Build selected project"
         },
         {
             "name": "Debug STM32 project (QEMU sim)",
@@ -49,9 +49,21 @@
     ],
     "inputs": [
         {
+            // Dropdown of projects. Needs the "Tasks Shell Input" extension
+            // (augustocdias.tasks-shell-input). tasks.json reuses the choice
+            // through taskId "debugProject", so you are only asked once.
             "id": "projectName",
-            "type": "promptString",
-            "description": "Project folder name (must match its src/<name>.c program name)"
+            "type": "command",
+            "command": "shellCommand.execute",
+            "args": {
+                "command": "bash .vscode/list_projects.sh",
+                "cwd": "${workspaceFolder}",
+                "fieldSeparator": "|",
+                "description": "Select the program to debug",
+                "taskId": "debugProject",
+                "rememberPrevious": true
+            }
         }
     ]
 }
+ 
