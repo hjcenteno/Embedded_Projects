@@ -68,14 +68,14 @@
 
 #define FREQ_STEP (10.0f)
 #define MAX_FREQ_STEP (100.0f)
-#define MIN_FREQ_STEP (-100.0f)
+#define MIN_FREQ_STEP (10.0f)
 #define MIN_FREQ (1.0f)
 #define MAX_FREQ (10000.0f)
 #define INITIAL_FREQ (1000u)
 
 #define DC_STEP (0.1f) //how much each turn of the knob adds to the dc
 #define MAX_DC_STEP (10.0f)
-#define MIN_DC_STEP (-10.0f)
+#define MIN_DC_STEP (0.0f)
 #define INITIAL_DC (50.0f)
 
 //initiates the pins for the display and the pwm signal
@@ -266,13 +266,13 @@ void update_frequency(const KnobStates q, float *step, float *freq){
             break;
         case pressed:
             newStep += FREQ_STEP;
-            *step = CLAMP(MIN_FREQ_STEP, newStep, MAX_FREQ_STEP);
             
             //reverse the direction when either extreme is met
-            if((*step <= MIN_FREQ_STEP) || (*step >= MAX_FREQ_STEP)){
-                *step *= -1;
+            if(newStep > MAX_FREQ_STEP){
+                newStep = MIN_FREQ_STEP;
             }
 
+            *step = newStep;
             break;
         case cw:
             newFreq += *step;
@@ -297,8 +297,8 @@ void update_dutyCycle(const KnobStates q, float *step, float *dc){
             break;
         case pressed:
             newStep += DC_STEP;
-            if((newStep <= MIN_DC_STEP) || (newStep >= MAX_DC_STEP)){
-                newStep *= -1;
+            if(newStep > MAX_DC_STEP){
+                newStep = MIN_DC_STEP;
             }
 
             *step = newStep;
@@ -468,6 +468,8 @@ int main(void){
 
         update_DisplayInfo(freq, dutyCycle, freqStep, dcStep);
         spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
+        freqKnob.q = idle;
+        dcKnob.q = idle;
     }
 
     return 0;
