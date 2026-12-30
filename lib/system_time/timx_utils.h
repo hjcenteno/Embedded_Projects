@@ -23,6 +23,7 @@
 #define BASE_TO_MILLI (1000u) //to convert from base (10^0) to milli (10^-3)
 #define MAX_DC_PERCENT (100.0f) //maximum duty cycle percentage
 #define MIN_DC_PERCENT (0.0f) //minimum duty cycle percentage
+#define TIM_TICKS (1000000u) //each tim clock source is prescaled so that the number of ticks is always 1 million
 
 
 /*Peripheral bus check for the tim based on cmsisi_device_g4/include/stm32g4747xx.h */
@@ -68,6 +69,12 @@ uint32_t update_pwm_dutyCycle(const TIM_TypeDef *timX, float target_dc); //takes
 
 static inline uint32_t getTime(const TIM_TypeDef *timX){ //gets the value of the cnt register of timX, 0 on error
     return (IS_TIM_INSTANCE(timX)) ? timX->CNT : 0;
+}
+
+//handles setting the frequency in the ARR register
+static inline uint32_t setTimARR(uint32_t freq){
+    freq = CLAMP(1, freq, TIM_TICKS);
+    return (TIM_TICKS / freq) - 1u;
 }
 
 //delay is done in microseconds, so when adding new delay functions, convert the time to microseconds)
