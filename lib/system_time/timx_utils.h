@@ -55,13 +55,19 @@ int init_GP_tim(TIM_TypeDef *timX); //sets up the general purpose timer: tim 2/3
 int cfgr_tim_ccmr1(TIM_TypeDef *timX, const uint32_t io_ccrmr_msk, const uint32_t ccer_msk); //initiates channels 1/2 for the tim, caller defines what they want with the mask
 int cfgr_tim_ccmr2(TIM_TypeDef *timX, const uint32_t io_ccrmr_msk, const uint32_t ccer_msk); //initiates channels 3/4 for the tim, caller defines what they want with the mask
 
+//handles setting the frequency in the ARR register
+static inline uint32_t setTimARR(uint32_t freq){
+    freq = CLAMP(1, freq, TIM_TICKS);
+    return (TIM_TICKS / freq) - 1u;
+}
+
 //write the freq in the arr and the ccrx, so the pwm signal has a duty cycle of 100%
 static inline void tim_setup_pwm(TIM_TypeDef *timX, const uint32_t freq){
     if(timX == NULL){
         return;
     }
 
-    timX->ARR = freq;
+    timX->ARR = setTimARR(freq);
     timX->CR1 |= TIM_CR1_ARPE;
     timX->EGR |= TIM_EGR_UG;
 }
@@ -71,11 +77,7 @@ static inline uint32_t getTime(const TIM_TypeDef *timX){ //gets the value of the
     return (IS_TIM_INSTANCE(timX)) ? timX->CNT : 0;
 }
 
-//handles setting the frequency in the ARR register
-static inline uint32_t setTimARR(uint32_t freq){
-    freq = CLAMP(1, freq, TIM_TICKS);
-    return (TIM_TICKS / freq) - 1u;
-}
+
 
 //delay is done in microseconds, so when adding new delay functions, convert the time to microseconds)
 void delay_us(const TIM_TypeDef *timX, uint32_t microseconds); //amount of time to delay in microseconds
