@@ -7,9 +7,10 @@
         encodes. The values of the signal will be displayed on a tft 160 x 128 display in 16bit color
         through SPI. 
 
-    Version 0.2:
-        This version relies entirely on the cpu to do everything at first.
-        Working on displaying the values on the display
+    Version 0.3:
+        This version is going to lend rendering the display to the DMA SPI transfer.
+        What is going to happen is that the user can twist the knobs and it will set the pwm signal as before,
+        but drawing the display will only be updated if the display is not busy
 
     Display:
     Components | pin | peripheral
@@ -372,12 +373,6 @@ int main(void){
         SET_PIN(12, KEY_POS) 
     );
 
-    /*
-        main loop:
-            -get the knob inputs
-            -create the pwm signal
-            -send the values through uart
-    */
     float freqStep = FREQ_STEP;
     float dcStep = DC_STEP;
     float freq = (float)INITIAL_FREQ;
@@ -433,9 +428,6 @@ int main(void){
         TIM2->ARR = setTimARR((uint32_t)freq); //uodate frequency will ensure the freq is not 0
         TIM2->CCR4 = update_pwm_dutyCycle(TIM2, dutyCycle);
         TIM2->CR1 |= TIM_CR1_ARPE;
-        // pwm_generator.freq = freq;
-        // pwm_generator.dutyCycle = dutyCycle;
-        // client_transmit(TO_BYTE_ARRAY(pwm_generator), sizeof(pwm_generator));
 
         //convert the frequency and duty cycle to be fixed
         float_to_fixed(freq, &freq_fixed);
