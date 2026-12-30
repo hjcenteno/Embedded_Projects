@@ -81,9 +81,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y python3-pytest
  
-      # The tests use the real stm32g474xx.h, which bootstrap.cmake downloads.
+      # The tests use the real stm32g474xx.h. Only ST's headers are downloaded
+      # here, since bootstrap.cmake also requires the arm toolchain.
       - name: Download CMSIS
-        run: cmake -P bootstrap.cmake
+        run: git clone --depth 1 https://github.com/STMicroelectronics/cmsis_device_g4 "$HOME/cmsis_device_g4"
  
       # The tests run on the runner itself, so the arm toolchain is not needed.
       # /usr/bin comes first so python3 is the one that apt installed pytest for.
