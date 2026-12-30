@@ -97,9 +97,18 @@ int main(void){
     );
     draw_text(3, 110, buffer, bufSize);
 
+    //drawing the signal here
+    /*
+        steps to drawing the signal:
+        *get the horizontal lengths of how long the signal is on and off
+        draw the "on" line
+        draw a vertical line to show the edge of the signal
+        draw the "off" line
+        repeat how ever necessary
+    */
+
     spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
     disable_spi(SPI1);
-
 
     return 0;
 }
