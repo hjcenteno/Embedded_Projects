@@ -59,6 +59,11 @@ ifneq ($(filter sim debugsim,$(firstword $(MAKECMDGOALS))),)
 SIM_PROJECT := $(word 2,$(MAKECMDGOALS))
 endif
 
+# `make test <name>`: same trick, <name> is the test (tests/test_<name>.c).
+ifeq (test,$(firstword $(MAKECMDGOALS)))
+TEST_NAME := $(word 2,$(MAKECMDGOALS))
+endif
+
 define PROJECT_template
 .PHONY: $(1) flash-$(1) disarm-$(1) clean-$(1)
 $(1):
@@ -74,11 +79,28 @@ clean-$(1):
 	$$(MAKE) -C $(1) -f $$(MAKEFILE_PATH) clean
 endef
 
-$(foreach proj,$(filter-out $(SIM_PROJECT),$(PROJECTS)),$(eval $(call PROJECT_template,$(proj))))
+$(foreach proj,$(filter-out $(SIM_PROJECT) $(TEST_NAME),$(PROJECTS)),$(eval $(call PROJECT_template,$(proj))))
 
 ifneq ($(SIM_PROJECT),)
 $(eval .PHONY: $(SIM_PROJECT))
 $(eval $(SIM_PROJECT):;@:)
+endif
+
+ifneq ($(TEST_NAME),)
+$(eval .PHONY: $(TEST_NAME))
+$(eval $(TEST_NAME):;@:)
+endif
+
+# `make test`: build and run every tests/test_*.c on this computer with pytest.
+# `make test <name>`: only run tests/test_<name>.c. Top-level only.
+.PHONY: test
+ifneq ($(PROJECTS),)
+test:
+	@python3 -m pytest --version >/dev/null 2>&1 || { echo "pytest not found -- run: sudo apt install python3-pytest"; exit 1; }
+ifneq ($(TEST_NAME),)
+	@test -f tests/test_$(TEST_NAME).c || { echo "no test named '$(TEST_NAME)' (tests/test_$(TEST_NAME).c does not exist)"; exit 1; }
+endif
+	@python3 -m pytest "tests/test_runner.py$(if $(TEST_NAME),::test_c[$(TEST_NAME)])"
 endif
 
 # `make sim <project>`: build the project, write <project>/debug.gdb, then
@@ -380,6 +402,7 @@ HELP:
 	@echo "  make listlib                     list every library available under the lib directory"
 	@echo "  make sim <project>               build, write <project>/debug.gdb, and offer to start QEMU (netduinoplus2) halted with a GDB server on :3333"
 	@echo "  make debugsim <project>          run gdb-multiarch with <project>/debug.gdb, then kill QEMU (use a second terminal)"
+	@echo "  make test [name]                 run the unit tests on this computer, or only tests/test_<name>.c"
 	@echo "  make HELP                        show this message"
 ifneq ($(PROJECTS),)
 	@echo ""

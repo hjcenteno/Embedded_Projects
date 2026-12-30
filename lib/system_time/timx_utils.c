@@ -179,7 +179,7 @@ uint32_t update_pwm_dutyCycle(const TIM_TypeDef *timX, float target_dc){
     
     float dutyCycleValue = 0; //what gets written to ccrx
 
-    dutyCycleValue = (target_dc * .01f) * (float)timX->ARR;
+    dutyCycleValue = (target_dc * .01f) * ((float)timX->ARR + 1u);
 
     return (uint32_t)dutyCycleValue;
 }
