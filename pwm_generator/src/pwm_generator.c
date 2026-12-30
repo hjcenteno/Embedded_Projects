@@ -7,10 +7,9 @@
         encodes. The values of the signal will be displayed on a tft 160 x 128 display in 16bit color
         through SPI. 
 
-    Version 0.3:
-        This version is going to lend rendering the display to the DMA SPI transfer.
-        What is going to happen is that the user can twist the knobs and it will set the pwm signal as before,
-        but drawing the display will only be updated if the display is not busy
+    Version 0.4:
+        This version reverts back to the cpu driven SPI transfer as the display would be behind what was
+        actually happening. Any fix to sync up the display and the real world was just unnecessary.
 
     Display:
     Components | pin | peripheral
@@ -78,8 +77,6 @@
 #define MAX_DC_STEP (10.0f)
 #define MIN_DC_STEP (-10.0f)
 #define INITIAL_DC (50.0f)
-
-volatile bool gbl_SPI_DMA_busy = false;
 
 //initiates the pins for the display and the pwm signal
 void init_gpioPins(void){
@@ -362,22 +359,6 @@ void update_DisplayInfo(float freq, float dutyCycle, float freqStep, float dcSte
     draw_text(3, 110, buffer, bufSize);
 }
 
-//the dma interrupt handler
-void DMA1_Channel1_IRQHandler(){
-    //this should fire on the TCIE flag
-    if((DMA1->ISR & DMA_ISR_TCIF1) == 0){
-        return; //early return in case the function was called for some other reason
-    }
-
-    //on the transfer complete, let the mcu it is safe to disable the spi-dma transfer
-    gbl_SPI_DMA_busy = false;
-    DMA1_Channel1->CCR &= ~DMA_CCR_EN;
-    spi_dma_close_transmit(SPI1, DMA1_Channel1);
-
-    //clear the tcie flag
-    DMA1->IFCR = DMA_IFCR_CTCIF1;
-}
-
 int main(void){
     //initialize the mcu stuff
     //use the 24 Mhz HSE as the system clock
@@ -415,21 +396,6 @@ int main(void){
     spi_transmit_8bit(SPI1, &cmd, sizeof(cmd));
     RUN_AO_HIGH;
 
-    //set up the dma that will transfer for the spi
-    RCC->AHB1ENR |= (RCC_AHB1ENR_DMA1EN | RCC_AHB1ENR_DMAMUX1EN);
-    DMAMUX1_Channel0->CCR &= ~DMAMUX_CxCR_DMAREQ_ID;
-    DMAMUX1_Channel0->CCR |= SET_PIN(11, DMAMUX_CxCR_DMAREQ_ID_Pos);
-    init_dma(DMA1_Channel1, true, true, false);
-
-    dma_set_m2p(
-        DMA1_Channel1, dma_halfWord, dma_halfWord, dma_high, 
-        &st7735_FB, &SPI1->DR, ST7735_DIM
-    );
-
-    //set up the dma interrupt
-    NVIC_SetPriority(DMA1_Channel1_IRQn, 1);
-    NVIC_EnableIRQ(DMA1_Channel1_IRQn);
-
     //define the knobs
     KnobMachine freqKnob = {0};
     KnobMachine dcKnob = {0};
@@ -458,7 +424,6 @@ int main(void){
 
     set_display_window(ST7735_HEIGHT, ST7735_WIDTH, st7735_FB, ST7735_DIM);
     set_display_background(COLOR_16BIT(117, 132, 135));
-    // set_display_background(ST7735_BLUE);
     fill_display_background(0, ST7735_DIM);
     char buffer[255] = {0};
 
@@ -477,11 +442,7 @@ int main(void){
     draw_text(35, 16, buffer, bufSize);
 
     update_DisplayInfo(freq, dutyCycle, freqStep, dcStep);
-
-    //write to the display
-    gbl_SPI_DMA_busy = true;
-    dma_transfer_activate(DMA1_Channel1, false, false, true);
-    spi_dma_start_transmit(SPI1, DMA1_Channel1);
+    spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
 
     while(1){
         const uint32_t c_idr = ~GPIOC->IDR; //flipping the bits as 0 is logic high beacuse of the PU resistors
@@ -505,16 +466,8 @@ int main(void){
         TIM2->CCR4 = update_pwm_dutyCycle(TIM2, dutyCycle);
         TIM2->CR1 |= TIM_CR1_ARPE;
 
-        if(!gbl_SPI_DMA_busy){
-            gbl_SPI_DMA_busy = true;
-            update_DisplayInfo(freq, dutyCycle, freqStep, dcStep);
-            // spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
-
-            //reactivate the spi dma transfer
-            enable_spi(SPI1);
-            dma_transfer_activate(DMA1_Channel1, false, false, true);
-            spi_dma_start_transmit(SPI1, DMA1_Channel1);
-        }
+        update_DisplayInfo(freq, dutyCycle, freqStep, dcStep);
+        spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
     }
 
     return 0;
