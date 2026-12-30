@@ -430,7 +430,7 @@ int main(void){
         update_frequency(freqKnob.q, &freqStep, &freq);
         update_dutyCycle(dcKnob.q, &dcStep, &dutyCycle);
 
-        TIM2->ARR = (uint32_t)freq; //uodate frequency will ensure the freq is not 0
+        TIM2->ARR = (uint32_t)((1000000 / (freq) - 1u)); //uodate frequency will ensure the freq is not 0
         TIM2->CCR4 = update_pwm_dutyCycle(TIM2, dutyCycle);
         TIM2->CR1 |= TIM_CR1_ARPE;
         // pwm_generator.freq = freq;
