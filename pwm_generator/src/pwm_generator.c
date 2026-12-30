@@ -79,6 +79,8 @@
 #define MIN_DC_STEP (-10.0f)
 #define INITIAL_DC (50.0f)
 
+volatile bool gbl_SPI_DMA_busy = false;
+
 //initiates the pins for the display and the pwm signal
 void init_gpioPins(void){
     //activate the peripherals
@@ -317,6 +319,65 @@ void update_dutyCycle(const KnobStates q, float *step, float *dc){
     }
 }
 
+void update_DisplayInfo(float freq, float dutyCycle, float freqStep, float dcStep){
+    char buffer[250] = {0};
+    Fixed freq_fixed = {0};
+    Fixed dc_fixed = {0};
+    Fixed freqStep_fixed = {0};
+    Fixed dcStep_fixed = {0};
+
+    //convert the frequency and duty cycle to be fixed
+    float_to_fixed(freq, &freq_fixed);
+    float_to_fixed(dutyCycle, &dc_fixed);
+    float_to_fixed(freqStep, &freqStep_fixed);
+    float_to_fixed(dcStep, &dcStep_fixed);
+    freq_fixed.fraction = freq_fixed.fraction / 1000; //2 point precision
+    dc_fixed.fraction = dc_fixed.fraction / 1000;
+    freqStep_fixed.fraction = freqStep_fixed.fraction / 1000; //2 point precision
+    dcStep_fixed.fraction = dcStep_fixed.fraction / 1000;
+    
+    //print the main information
+    uint32_t bufSize = (uint32_t)snprintf_(
+        buffer, sizeof(buffer),
+        "Frequency: %05ld.%.2lu\nDuty Cycle: %05ld.%.2lu",
+        freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction
+    );
+    draw_text(3, 35, buffer, bufSize);
+
+    //print the step buffer
+    bufSize = (uint32_t)snprintf_(
+        buffer, sizeof(buffer),
+        "Frequency step:\n%05ld.%.2lu\nDuty Cycle Step:\n%05ld.%02lu",
+        freqStep_fixed.whole, freqStep_fixed.fraction, 
+        dcStep_fixed.whole, dcStep_fixed.fraction
+    );
+    draw_text(3, 60, buffer, bufSize);
+
+    //print the tim information
+    bufSize = (uint32_t)snprintf_(
+        buffer, sizeof(buffer),
+        "TimX->ARR: %lu\nTimX->CCRx: %lu",
+        TIM2->ARR, TIM2->CCR4
+    );
+    draw_text(3, 110, buffer, bufSize);
+}
+
+//the dma interrupt handler
+void DMA1_Channel1_IRQHandler(){
+    //this should fire on the TCIE flag
+    if((DMA1->ISR & DMA_ISR_TCIF1) == 0){
+        return; //early return in case the function was called for some other reason
+    }
+
+    //on the transfer complete, let the mcu it is safe to disable the spi-dma transfer
+    gbl_SPI_DMA_busy = false;
+    DMA1_Channel1->CCR &= ~DMA_CCR_EN;
+    spi_dma_close_transmit(SPI1, DMA1_Channel1);
+
+    //clear the tcie flag
+    DMA1->IFCR = DMA_IFCR_CTCIF1;
+}
+
 int main(void){
     //initialize the mcu stuff
     //use the 24 Mhz HSE as the system clock
@@ -336,8 +397,6 @@ int main(void){
     set_spi_dataSize(SPI1, false); //use the 8bits for the commands initially
     enable_spi(SPI1);
 
-    init_lpuart();
-
     //configure tim2_ch4 as pwm
     uint32_t pwm_mask = (TIM_CCMR2_OC4PE | SET_PIN(0b110, TIM_CCMR2_OC4M_Pos));
     uint32_t ccer_mask = TIM_CCER_CC4E;
@@ -355,6 +414,21 @@ int main(void){
     uint8_t cmd = ST7735_RAMWR;
     spi_transmit_8bit(SPI1, &cmd, sizeof(cmd));
     RUN_AO_HIGH;
+
+    //set up the dma that will transfer for the spi
+    RCC->AHB1ENR |= (RCC_AHB1ENR_DMA1EN | RCC_AHB1ENR_DMAMUX1EN);
+    DMAMUX1_Channel0->CCR &= ~DMAMUX_CxCR_DMAREQ_ID;
+    DMAMUX1_Channel0->CCR |= SET_PIN(11, DMAMUX_CxCR_DMAREQ_ID_Pos);
+    init_dma(DMA1_Channel1, true, true, false);
+
+    dma_set_m2p(
+        DMA1_Channel1, dma_halfWord, dma_halfWord, dma_high, 
+        &st7735_FB, &SPI1->DR, ST7735_DIM
+    );
+
+    //set up the dma interrupt
+    NVIC_SetPriority(DMA1_Channel1_IRQn, 1);
+    NVIC_EnableIRQ(DMA1_Channel1_IRQn);
 
     //define the knobs
     KnobMachine freqKnob = {0};
@@ -387,10 +461,6 @@ int main(void){
     // set_display_background(ST7735_BLUE);
     fill_display_background(0, ST7735_DIM);
     char buffer[255] = {0};
-    Fixed freq_fixed = {0};
-    Fixed dc_fixed = {0};
-    Fixed freqStep_fixed = {0};
-    Fixed dcStep_fixed = {0};
 
     uint32_t bufSize = (uint32_t)snprintf_(
         buffer, sizeof(buffer),
@@ -405,7 +475,13 @@ int main(void){
     );
     set_fontStyle(&MINECRAFTIA_STYLE);
     draw_text(35, 16, buffer, bufSize);
-    spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
+
+    update_DisplayInfo(freq, dutyCycle, freqStep, dcStep);
+
+    //write to the display
+    gbl_SPI_DMA_busy = true;
+    dma_transfer_activate(DMA1_Channel1, false, false, true);
+    spi_dma_start_transmit(SPI1, DMA1_Channel1);
 
     while(1){
         const uint32_t c_idr = ~GPIOC->IDR; //flipping the bits as 0 is logic high beacuse of the PU resistors
@@ -429,41 +505,16 @@ int main(void){
         TIM2->CCR4 = update_pwm_dutyCycle(TIM2, dutyCycle);
         TIM2->CR1 |= TIM_CR1_ARPE;
 
-        //convert the frequency and duty cycle to be fixed
-        float_to_fixed(freq, &freq_fixed);
-        float_to_fixed(dutyCycle, &dc_fixed);
-        float_to_fixed(freqStep, &freqStep_fixed);
-        float_to_fixed(dcStep, &dcStep_fixed);
-        freq_fixed.fraction = freq_fixed.fraction / 1000; //2 point precision
-        dc_fixed.fraction = dc_fixed.fraction / 1000;
-        freqStep_fixed.fraction = freqStep_fixed.fraction / 1000; //2 point precision
-        dcStep_fixed.fraction = dcStep_fixed.fraction / 1000;
-        
-        //print the main information
-        bufSize = (uint32_t)snprintf_(
-            buffer, sizeof(buffer),
-            "Frequency: %05ld.%.2lu\nDuty Cycle: %05ld.%.2lu",
-            freq_fixed.whole, freq_fixed.fraction, dc_fixed.whole, dc_fixed.fraction
-        );
-        draw_text(3, 35, buffer, bufSize);
+        if(!gbl_SPI_DMA_busy){
+            gbl_SPI_DMA_busy = true;
+            update_DisplayInfo(freq, dutyCycle, freqStep, dcStep);
+            // spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
 
-        //print the step buffer
-        bufSize = (uint32_t)snprintf_(
-            buffer, sizeof(buffer),
-            "Frequency step:\n%05ld.%.2lu\nDuty Cycle Step:\n%05ld.%02lu",
-            freqStep_fixed.whole, freqStep_fixed.fraction, 
-            dcStep_fixed.whole, dcStep_fixed.fraction
-        );
-        draw_text(3, 60, buffer, bufSize);
-
-        //print the tim information
-        bufSize = (uint32_t)snprintf_(
-            buffer, sizeof(buffer),
-            "TimX->ARR: %lu\nTimX->CCRx: %lu",
-            TIM2->ARR, TIM2->CCR4
-        );
-        draw_text(3, 110, buffer, bufSize);
-        spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
+            //reactivate the spi dma transfer
+            enable_spi(SPI1);
+            dma_transfer_activate(DMA1_Channel1, false, false, true);
+            spi_dma_start_transmit(SPI1, DMA1_Channel1);
+        }
     }
 
     return 0;
