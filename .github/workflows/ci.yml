@@ -1,53 +1,115 @@
 name: CI
-
+ 
+# Runs for every push to DEV and for pull requests into main, but only checks
+# what was affected. There is no paths filter on purpose: a required check that
+# never starts would block the merge. The changes job decides what to run instead.
 on:
   push:
-    # CI_check is a temporary branch for verifying the analyzers catch bugs;
-    # remove it from this list (or just delete the branch) once CI is confirmed.
     branches: [DEV]
-    paths:
-      - '**.c'
-      - '**.h'
-      - 'makefile'
-      - 'bootstrap.cmake'
-      - 'linker/**'
-      - 'startup/**'
-      - '.github/workflows/ci.yml'
   pull_request:
     branches: [main]
-    paths:
-      - '**.c'
-      - '**.h'
-      - 'makefile'
-      - 'bootstrap.cmake'
-      - 'linker/**'
-      - 'startup/**'
-      - '.github/workflows/ci.yml'
-  # Adds a "Run workflow" button in the Actions tab to run CI on any branch.
+  # Adds a "Run workflow" button in the Actions tab. It checks every project.
   workflow_dispatch:
-
-# Cancel superseded runs, but key by event name too so a push-triggered run
-# and a pull_request-triggered run never cancel each other -- branch
-# protection treats a cancelled required check as failing.
+ 
+# A new push cancels the run that is still going. Nothing is missed, since the
+# next run compares against the last push that passed. The event name is in the
+# group so a push run and a pull request run never cancel each other.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
-
+ 
+permissions:
+  contents: read
+  actions: read # to look up the last run that passed
+ 
 jobs:
+  # Lists the projects and files that were affected.
+  changes:
+    name: Find what changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      projects: ${{ steps.affected.outputs.projects }}
+      files: ${{ steps.affected.outputs.files }}
+      tests: ${{ steps.affected.outputs.tests }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the whole history, to compare with older commits
+ 
+      # What the code is compared with:
+      #   pull request: main. It is checked out as a merge into main, so main is
+      #                 the first parent (HEAD^1).
+      #   push:         the last push to this branch that passed. Comparing with
+      #                 only the previous push would turn a broken project green
+      #                 as soon as something else was pushed. If there is none,
+      #                 the point where the branch left main is used.
+      #   button:       nothing, everything is checked.
+      - name: Find affected projects
+        id: affected
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              base=HEAD^1 ;;
+            push)
+              base=$(gh run list --workflow ci.yml --branch "$GITHUB_REF_NAME" --event push \
+                --status success --limit 1 --json headSha --jq '.[].headSha') || base=
+              if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD; then
+                base=$(git merge-base origin/main HEAD)
+              fi ;;
+            *)
+              base=--all ;;
+          esac
+          echo "comparing with: $base"
+          python3 scripts/affected.py "$base" > affected.txt
+          cat affected.txt
+          cat affected.txt >> "$GITHUB_OUTPUT"
+ 
+  unit-tests:
+    name: Unit tests
+    needs: changes
+    if: needs.changes.outputs.tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+ 
+      - name: Install pytest
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y python3-pytest
+ 
+      # The tests use the real stm32g474xx.h. Only ST's headers are downloaded
+      # here, since bootstrap.cmake also requires the arm toolchain.
+      - name: Download CMSIS
+        run: git clone --depth 1 https://github.com/STMicroelectronics/cmsis_device_g4 "$HOME/cmsis_device_g4"
+ 
+      # The tests run on the runner itself, so the arm toolchain is not needed.
+      # /usr/bin comes first so python3 is the one that apt installed pytest for.
+      - name: Run unit tests
+        run: PATH="/usr/bin:$PATH" make test
+ 
   ci:
     name: Build, static analysis, dataflow checks
+    needs: changes
+    if: needs.changes.outputs.projects != '' || needs.changes.outputs.files != ''
+    env:
+      PROJECTS: ${{ needs.changes.outputs.projects }}
+      FILES: ${{ needs.changes.outputs.files }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-
+ 
       - name: Install toolchain (no-recommends -- skips an unneeded 463MB C++ package)
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             gcc-arm-none-eabi libnewlib-arm-none-eabi \
             cppcheck clang-tidy clang clang-tools cmake
-
+ 
       - name: Print tool versions
         run: |
           lsb_release -ds
@@ -55,7 +117,7 @@ jobs:
           clang-tidy --version | head -2
           cppcheck --version
           cmake --version | head -1
-
+ 
       - name: Cache CMSIS
         uses: actions/cache@v6
         with:
@@ -63,10 +125,10 @@ jobs:
             ~/cmsis_core
             ~/cmsis_device_g4
           key: cmsis-v1
-
+ 
       - name: Set up environment (CMSIS, startup, linker)
         run: cmake -P bootstrap.cmake
-
+ 
       # Ask arm-none-eabi-gcc where its C library (newlib) headers live and
       # export them as -idirafter flags for the clang-based tools below.
       # -idirafter (not -I) places them AFTER clang's own builtin headers, so
@@ -90,17 +152,14 @@ jobs:
           fi
           echo "Found: $GCC_IDIRAFTER"
           echo "GCC_IDIRAFTER=$GCC_IDIRAFTER" >> "$GITHUB_ENV"
-
-      - name: Build every project
+ 
+      - name: Build affected projects
         run: |
-          for d in */; do
-            d=${d%/}
-            if ls "$d"/src/*.c >/dev/null 2>&1; then
-              echo "== Building $d =="
-              make -C "$d" -f "$PWD/makefile" "$d"
-            fi
+          for d in $PROJECTS; do
+            echo "== Building $d =="
+            make -C "$d" -f "$PWD/makefile" "$d"
           done
-
+ 
       # `if: !cancelled()` on each analyzer: run it even if an earlier analyzer
       # failed, so one run reports findings from all three tools. The job is
       # still marked failed if any of them fails.
@@ -110,13 +169,8 @@ jobs:
       # portability (suggestions) -> yellow ::warning that is reported but
       # does not fail the build.
       - name: cppcheck
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.FILES != '' }}
         run: |
-          FILES=$(find . \( -path '*/src/*.c' -o -path './lib/*/*.c' \) -not -path './lib/printf/*')
-          if [ -z "$FILES" ]; then
-            echo "No .c files found -- check .gitignore / branch tracking."
-            exit 1
-          fi
           HDR_INCLUDES=$(find . -type d -path '*/src/headers' | sed 's/^/-I/')
           # The -D__ARM_* macros are the ones arm-none-eabi-gcc predefines for
           # this CPU (see: arm-none-eabi-gcc -mcpu=cortex-m4 -dM -E - </dev/null).
@@ -155,7 +209,7 @@ jobs:
               printf "::%s file=%s,line=%s,col=%s,title=cppcheck %s::%s\n", level, $2, $3, $4, $5, msg
             }
             END { exit fail }' cppcheck-results.txt
-
+ 
       # --warnings-as-errors: clang-tidy reports its findings as warnings, which
       # would not fail the step on their own. Warnings inside CMSIS headers are
       # suppressed as non-user code, so they never trigger this.
@@ -163,9 +217,8 @@ jobs:
       # function with two adjacent same-type parameters (e.g. saddr, regaddr),
       # which is a style heuristic rather than a bug.
       - name: clang-tidy
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.FILES != '' }}
         run: |
-          FILES=$(find . \( -path '*/src/*.c' -o -path './lib/*/*.c' \) -not -path './lib/printf/*')
           HDR_INCLUDES=$(find . -type d -path '*/src/headers' | sed 's/^/-I/')
           status=0
           for f in $FILES; do
@@ -186,8 +239,8 @@ jobs:
                   || status=1
           done
           exit $status
-
-      # make -B forces a full rebuild: the "Build every project" step already
+ 
+      # make -B forces a full rebuild: the "Build affected projects" step already
       # left every object up to date, and scan-build can only analyze files
       # that are actually compiled while it is watching.
       # scan-build hooks in by setting the CC environment variable to its
@@ -198,7 +251,7 @@ jobs:
       # (--use-cc) and additionally runs the analyzer on each file.
       # EXTRA_CFLAGS gives the analyzer (clang) the newlib include paths; it
       # only takes effect once the makefile has `CFLAGS += $(EXTRA_CFLAGS)`.
-      - name: Run scan-build across every project
+      - name: Run scan-build on affected projects
         if: ${{ !cancelled() }}
         run: |
           SCAN_BUILD=$(command -v scan-build || find /usr/lib/llvm-*/bin /usr/bin -maxdepth 1 -name 'scan-build*' 2>/dev/null | sort -V | tail -1)
@@ -208,21 +261,18 @@ jobs:
           fi
           echo "Using $SCAN_BUILD"
           status=0
-          for d in */; do
-            d=${d%/}
-            if ls "$d"/src/*.c >/dev/null 2>&1; then
-              echo "== Analyzing $d =="
-              "$SCAN_BUILD" --status-bugs -disable-checker core.FixedAddressDereference \
-                --use-cc=arm-none-eabi-gcc \
-                --analyzer-target=arm-none-eabi \
-                -o "$PWD/scan-reports/$d" \
-                sh -c 'make -B -C "$1" -f "$2/makefile" "$1" CC="$CC" EXTRA_CFLAGS="$GCC_IDIRAFTER"' \
-                  _ "$d" "$PWD" \
-                || status=1
-            fi
+          for d in $PROJECTS; do
+            echo "== Analyzing $d =="
+            "$SCAN_BUILD" --status-bugs -disable-checker core.FixedAddressDereference \
+              --use-cc=arm-none-eabi-gcc \
+              --analyzer-target=arm-none-eabi \
+              -o "$PWD/scan-reports/$d" \
+              sh -c 'make -B -C "$1" -f "$2/makefile" "$1" CC="$CC" EXTRA_CFLAGS="$GCC_IDIRAFTER"' \
+                _ "$d" "$PWD" \
+              || status=1
           done
           exit $status
-
+ 
       # If scan-build found bugs, keep its HTML reports so they can be
       # downloaded from the run's summary page.
       - name: Upload scan-build reports
@@ -232,3 +282,25 @@ jobs:
           name: scan-build-reports
           path: scan-reports/
           if-no-files-found: ignore
+ 
+  # The only check that main needs to require. The jobs above are skipped when
+  # they have nothing to do, which is fine, but a failure in any of them is not.
+  result:
+    name: CI result
+    needs: [changes, unit-tests, ci]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the other jobs
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TESTS: ${{ needs.unit-tests.result }}
+          ANALYSIS: ${{ needs.ci.result }}
+        run: |
+          echo "changes: $CHANGES, unit tests: $TESTS, analysis: $ANALYSIS"
+          [ "$CHANGES" = "success" ] || exit 1
+          for r in "$TESTS" "$ANALYSIS"; do
+            [ "$r" = "success" ] || [ "$r" = "skipped" ] || exit 1
+          done
+ 

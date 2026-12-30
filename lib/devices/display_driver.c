@@ -510,7 +510,7 @@ void draw_text(const uint16_t x, const uint16_t y, const char* buffer, const uin
 int float_to_fixed(float toBeFixed, Fixed *beenFixed){
     //to get the fraction, the whole must disappear    
     int32_t whole = (int32_t)toBeFixed;
-    float fraction = toBeFixed  - (float)whole;
+    float fraction = fabsf(toBeFixed  - (float)whole);
     beenFixed->whole = whole;
     beenFixed->fraction = (uint32_t)(fraction * 100000);
     
