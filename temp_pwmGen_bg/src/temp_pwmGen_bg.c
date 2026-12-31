@@ -30,7 +30,7 @@
 #define DC_STEP (0.1f) //how much each turn of the knob adds to the dc
 #define MAX_DC_STEP (10.0f)
 #define MIN_DC_STEP (-10.0f)
-#define INITIAL_DC (50.0f)
+#define INITIAL_DC (25.0f)
 
 int main(void){
     float freqStep = FREQ_STEP;
@@ -106,6 +106,11 @@ int main(void){
         draw the "off" line
         repeat how ever necessary
     */
+    uint16_t horSignalLen_high = (uint16_t)(ST7735_WIDTH * dutyCycle * 0.01f); //when the signal is on
+    constexpr uint32_t verSignalHeight_px = 15;
+    draw_line(0, 140, horSignalLen_high, 140, ST7735_BLACK);
+    draw_line(horSignalLen_high, 140, horSignalLen_high, 140 + verSignalHeight_px, ST7735_BLACK);
+    draw_line(horSignalLen_high, 140 + verSignalHeight_px, ST7735_WIDTH - 1, 140 + verSignalHeight_px, ST7735_BLACK);
 
     spi_transmit_16bit(SPI1, st7735_FB, ST7735_DIM);
     disable_spi(SPI1);
