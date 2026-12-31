@@ -357,6 +357,12 @@ void update_DisplayInfo(float freq, float dutyCycle, float freqStep, float dcSte
         TIM2->ARR, TIM2->CCR4
     );
     draw_text(3, 110, buffer, bufSize);
+
+    uint16_t horSignalLen_high = (uint16_t)(ST7735_WIDTH * dutyCycle * 0.01f); //when the signal is on
+    constexpr uint32_t verSignalHeight_px = 15;
+    draw_line(0, 140, horSignalLen_high, 140, ST7735_BLACK);
+    draw_line(horSignalLen_high, 140, horSignalLen_high, 140 + verSignalHeight_px, ST7735_BLACK);
+    draw_line(horSignalLen_high, 140 + verSignalHeight_px, ST7735_WIDTH - 1, 140 + verSignalHeight_px, ST7735_BLACK);
 }
 
 int main(void){
