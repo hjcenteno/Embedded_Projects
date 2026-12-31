@@ -360,7 +360,9 @@ void update_DisplayInfo(float freq, float dutyCycle, float freqStep, float dcSte
 
     uint16_t horSignalLen_high = (uint16_t)(ST7735_WIDTH * dutyCycle * 0.01f); //when the signal is on
     constexpr uint32_t verSignalHeight_px = 15;
-    draw_line(0, 140, horSignalLen_high, 140, ST7735_BLACK);
+    //clear that portion of the background
+    draw_rectangle(0, 140, ST7735_WIDTH, ST7735_HEIGHT - 140, COLOR_16BIT(117, 132, 135));
+    draw_line(0, 140, (uint16_t)(horSignalLen_high - 1u), 140, ST7735_BLACK);
     draw_line(horSignalLen_high, 140, horSignalLen_high, 140 + verSignalHeight_px, ST7735_BLACK);
     draw_line(horSignalLen_high, 140 + verSignalHeight_px, ST7735_WIDTH - 1, 140 + verSignalHeight_px, ST7735_BLACK);
 }
