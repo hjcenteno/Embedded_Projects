@@ -16,6 +16,10 @@ BIN_DIR       := bin
 OBJ_DIR       := $(BIN_DIR)/obj
 
 LIB_DIR       := $(abspath ../lib)
+# Compiled libraries are shared by every project in lib/bin/. A build that
+# passes EXTRA_CFLAGS keeps its own copy in <project>/bin/obj/lib instead, so
+# special flags never end up in the shared objects.
+LIB_OBJ_DIR   := $(if $(strip $(EXTRA_CFLAGS)),$(OBJ_DIR)/lib,$(LIB_DIR)/bin)
 
 CFLAGS   := $(MCU) -Wall -Wextra -g3 -gdwarf-4 -Og -std=gnu2x -DSTM32G474xx \
             -ffunction-sections -fdata-sections \
@@ -126,6 +130,7 @@ endif
 ifeq ($(filter $(SIM_PROJECT),$(PROJECTS)),)
 	$(error Unknown project '$(SIM_PROJECT)' -- run `make list` to see projects)
 endif
+	@$(MAKE) -C $(SIM_PROJECT) -f $(MAKEFILE_PATH) $(SIM_PROJECT)
 	@printf 'file %s\ntarget remote :3333\ntbreak main\ncontinue\nlayout src\n' '$(SIM_ELF)' > $(SIM_GDB)
 	@echo "created $(SIM_GDB)"
 	@printf 'Run "%s"? [y/N] ' '$(QEMU_CMD)'; \
@@ -170,6 +175,7 @@ project:
 ifeq ($(PROJECT_NAME),)
 	$(error Usage: make project <name>)
 endif
+	@test ! -e $(PROJECT_NAME)/src/$(PROJECT_NAME).c || { echo "$(PROJECT_NAME) already exists"; exit 1; }
 	mkdir -p $(PROJECT_NAME)
 	mkdir -p $(PROJECT_NAME)/src
 	printf '/*\n    Author: Henry Centeno\n    Description:\n*/\n\n#include "common_includes/common_includes.h"\n\nint main(void){\n	return 0;\n}' > $(PROJECT_NAME)/src/$(PROJECT_NAME).c
@@ -223,7 +229,7 @@ endif
 	@$(MAKE) -C $(firstword $(PROJECTS)) -f $(MAKEFILE_PATH) newlib $(NEWLIB_ARG)
 else
 # nested (inside a project dir): resolve the file and compile it via the
-# existing $(OBJ_DIR)/lib/%.o pattern rule -- no duplicated compile logic.
+# existing $(LIB_OBJ_DIR)/%.o pattern rule -- no duplicated compile logic.
 # Accepts "name" (searched in every lib/*/) or "dir/name" (exact path).
 LIB_REL := $(basename $(LIB_ARG))
 ifeq ($(findstring /,$(LIB_REL)),)
@@ -232,14 +238,14 @@ else
 LIB_REL := $(if $(wildcard $(LIB_DIR)/$(LIB_REL).c),$(LIB_REL))
 endif
 
-lib: $(if $(LIB_REL),$(OBJ_DIR)/lib/$(LIB_REL).o)
+lib: $(if $(LIB_REL),$(LIB_OBJ_DIR)/$(LIB_REL).o)
 ifeq ($(LIB_ARG),)
 	$(error Usage: make lib <name>  e.g. make lib lpuart_driver or make lib sensors/mpu6050_driver)
 endif
 ifeq ($(LIB_REL),)
 	$(error No source file found matching '$(LIB_ARG)' under $(LIB_DIR)/ -- use make newlib $(basename $(LIB_ARG)) to create it)
 endif
-	@echo "compiled $(LIB_DIR)/$(LIB_REL).c -> $(OBJ_DIR)/lib/$(LIB_REL).o"
+	@echo "compiled $(LIB_DIR)/$(LIB_REL).c -> $(LIB_OBJ_DIR)/$(LIB_REL).o"
 
 # `make newlib spi_driver`             -> lib/spi_driver/spi_driver.{c,h}
 # `make newlib sensors/mpu6050_driver` -> lib/sensors/mpu6050_driver.{c,h}
@@ -316,7 +322,7 @@ LIB_HDRS_$(1) := $$(sort $$(filter $(LIB_DIR)/%.h, \
         | tr -d '\\' | tr ' ' '\n')))
 
 # only the matching .c files that actually exist (header-only libs add nothing)
-LIB_OBJS_$(1) := $$(patsubst $(LIB_DIR)/%.c,$(OBJ_DIR)/lib/%.o, \
+LIB_OBJS_$(1) := $$(patsubst $(LIB_DIR)/%.c,$(LIB_OBJ_DIR)/%.o, \
     $$(wildcard $$(LIB_HDRS_$(1):.h=.c)))
 
 OBJS_$(1) := $(OBJ_DIR)/$(1).o $$(patsubst $(HDR_DIR)/%.h,$(OBJ_DIR)/headers/%.o,$$(HDRS_$(1))) $$(LIB_OBJS_$(1)) $(COMMON_OBJS)
@@ -351,7 +357,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
 $(OBJ_DIR)/headers/%.o: $(HDR_DIR)/%.c | $(OBJ_DIR)/headers
 	$(CC) $(CFLAGS) $(DEPFLAGS) -c $< -o $@
 
-$(OBJ_DIR)/lib/%.o: $(LIB_DIR)/%.c
+$(LIB_OBJ_DIR)/%.o: $(LIB_DIR)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(DEPFLAGS) -c $< -o $@
 
@@ -364,11 +370,13 @@ $(OBJ_DIR)/system_stm32g4xx.o: $(STARTUP_DIR)/system_stm32g4xx.c | $(OBJ_DIR)
 $(OBJ_DIR) $(OBJ_DIR)/headers $(BIN_DIR):
 	mkdir -p $@
 
--include $(wildcard $(OBJ_DIR)/*.d $(OBJ_DIR)/headers/*.d $(OBJ_DIR)/lib/*/*.d)
+-include $(wildcard $(OBJ_DIR)/*.d $(OBJ_DIR)/headers/*.d $(LIB_OBJ_DIR)/*/*.d)
 
 clean:
 ifneq ($(CLEAN_TARGETS),)
 	@for p in $(CLEAN_TARGETS); do rm -rf $$p/bin; echo "cleaned $$p/bin"; done
+else ifneq ($(PROJECTS),)
+	rm -rf $(addsuffix /bin,$(PROJECTS)) lib/bin
 else
 	rm -rf $(BIN_DIR)
 endif
@@ -394,7 +402,7 @@ HELP:
 	@echo "  make <project>                   to build a project."
 	@echo "  make flash-<project>             to flash it."
 	@echo "  make disarm-<project>            to to view the assembly generated."
-	@echo "  make clean [proj ...]            to remove the bin directory for the named projects. If no project was given, will remove each bin directory in all the project directories."
+	@echo "  make clean [proj ...]            to remove the bin directory for the named projects. If no project was given, will remove every project's bin directory and the shared lib/bin."
 	@echo "  make list                        list out every project"
 	@echo "  make project <name>              create a new project dir"
 	@echo "  make lib <name>|<dir>/<name>     compile the given lib source file for a syntax check, does not link"
