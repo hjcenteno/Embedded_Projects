@@ -369,6 +369,8 @@ $(OBJ_DIR) $(OBJ_DIR)/headers $(BIN_DIR):
 clean:
 ifneq ($(CLEAN_TARGETS),)
 	@for p in $(CLEAN_TARGETS); do rm -rf $$p/bin; echo "cleaned $$p/bin"; done
+else ifneq ($(PROJECTS),)
+	rm -rf $(addsuffix /bin,$(PROJECTS))
 else
 	rm -rf $(BIN_DIR)
 endif
